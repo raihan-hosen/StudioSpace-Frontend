@@ -4,7 +4,23 @@
  * The base URL is read from NEXT_PUBLIC_API_BASE_URL — no production URLs are
  * hardcoded, so each environment (local, staging, prod) is configured with env
  * vars only. When nothing is set we fall back to the same-origin "/api" path.
+ *
+ * Response handling follows the shared contract in `@studiospace/shared`
+ * (`docs/API.md`): every endpoint returns `{ data, meta }` or
+ * `{ error, meta }`, and {@link apiGet} unwraps the former / throws on the
+ * latter.
  */
+
+import {
+  isApiFailure,
+  isApiSuccess,
+  type ApiErrorBody,
+  type ApiResponse,
+  type HealthPayload,
+} from "@studiospace/shared";
+
+/** Shape returned by the Express `GET /api/health` endpoint. */
+export type { HealthPayload as HealthStatus };
 
 function trimTrailingSlash(value: string): string {
   return value.replace(/\/+$/, "");
@@ -39,20 +55,64 @@ export function imageUrl(path: string): string {
   return `${IMAGE_HOST_BASE_URL}${normalized}`;
 }
 
-/** Shape returned by the Express `GET /api/health` endpoint. */
-export interface HealthStatus {
-  status: string;
-  service: string;
-  timestamp: string;
-  uptimeSeconds: number;
-  db: string;
+/**
+ * Error thrown when an API call fails — carries the machine-readable code
+ * and, for validation failures, the per-field details, so callers can render
+ * them without re-parsing the response.
+ */
+export class ApiRequestError extends Error {
+  readonly status: number;
+  readonly code: ApiErrorBody["code"] | "HTTP_ERROR";
+  readonly details: ApiErrorBody["details"];
+
+  constructor(
+    message: string,
+    options: { status: number; code?: ApiErrorBody["code"]; details?: ApiErrorBody["details"] },
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = options.status;
+    this.code = options.code ?? "HTTP_ERROR";
+    this.details = options.details;
+  }
+}
+
+/**
+ * Perform a GET against the API and unwrap the standard envelope
+ * (`{ data, meta }` / `{ error, meta }` — see `docs/API.md`).
+ *
+ * Non-2xx responses throw {@link ApiRequestError} with the server's error
+ * code, so route components only handle the success path.
+ */
+export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(apiUrl(path), { cache: "no-store", ...init });
+
+  let body: ApiResponse<T>;
+  try {
+    body = (await response.json()) as ApiResponse<T>;
+  } catch {
+    // A non-JSON body (proxy error page, gateway timeout) is not the API's
+    // envelope — surface it as a plain HTTP failure.
+    throw new ApiRequestError(`Request failed with status ${response.status}`, {
+      status: response.status,
+    });
+  }
+
+  if (isApiSuccess(body)) return body.data;
+
+  if (isApiFailure(body)) {
+    throw new ApiRequestError(body.error.message, {
+      status: response.status,
+      code: body.error.code,
+      details: body.error.details,
+    });
+  }
+
+  // Neither shape: response is not from this API.
+  throw new ApiRequestError(`Unexpected response from ${path}`, { status: response.status });
 }
 
 /** Fetch the API health status (no caching — used for live status only). */
-export async function fetchHealth(signal?: AbortSignal): Promise<HealthStatus> {
-  const response = await fetch(apiUrl("/health"), { cache: "no-store", signal });
-  if (!response.ok) {
-    throw new Error(`Health check failed with status ${response.status}`);
-  }
-  return (await response.json()) as HealthStatus;
+export async function fetchHealth(signal?: AbortSignal): Promise<HealthPayload> {
+  return apiGet<HealthPayload>("/health", { signal });
 }
