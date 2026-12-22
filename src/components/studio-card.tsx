@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { formatRate, type Studio } from "@/lib/site";
+import { STUDIO_CATEGORY_LABELS } from "@/shared";
 
 interface StudioCardProps {
   studio: Studio;
@@ -30,7 +31,7 @@ export function StudioCard({ studio, href, anchor = true, priority = false }: St
       <Link
         href={link}
         className="flex h-full flex-col rounded-md focus-visible:outline-offset-4"
-        aria-label={`${studio.name} — ${studio.category} studio in ${studio.city}, ${studio.region}, from ${formatRate(studio.price)} per hour`}
+        aria-label={`${studio.name} — ${STUDIO_CATEGORY_LABELS[studio.category]} in ${studio.city}, ${studio.region}, from ${formatRate(studio.price)} per hour`}
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-md bg-canvas-deep">
           <Image
@@ -43,7 +44,7 @@ export function StudioCard({ studio, href, anchor = true, priority = false }: St
           />
           <div className="absolute inset-0 bg-gradient-to-t from-night/45 via-transparent to-transparent" />
           <Badge variant="glass" className="absolute left-3 top-3">
-            {studio.category}
+            {STUDIO_CATEGORY_LABELS[studio.category]}
           </Badge>
           <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-pill bg-cream px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.12em] text-ink">
             {formatRate(studio.price)}

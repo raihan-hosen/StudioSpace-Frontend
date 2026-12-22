@@ -18,6 +18,7 @@ import {
   visitorCapacityOptions,
   type StudioCategory,
 } from "@/lib/site";
+import { STUDIO_CATEGORY_LABELS } from "@/shared";
 
 const ALL_CATEGORIES = "all";
 const ANY_CAPACITY = "0";
@@ -110,7 +111,7 @@ export function QuickDiscovery() {
               <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
               {studioCategories.map((option) => (
                 <SelectItem key={option} value={option}>
-                  {option}
+                  {STUDIO_CATEGORY_LABELS[option]}
                 </SelectItem>
               ))}
             </SelectContent>

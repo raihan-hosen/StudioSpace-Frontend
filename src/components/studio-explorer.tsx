@@ -24,6 +24,7 @@ import {
   type Studio,
   type StudioCategory,
 } from "@/lib/site";
+import { STUDIO_CATEGORY_LABELS } from "@/shared";
 
 type CategoryFilter = StudioCategory | "all";
 type CityFilter = string; // "all" or "City, ST"
@@ -182,7 +183,7 @@ export function StudioExplorer({
                 <SelectItem value={ALL}>All disciplines</SelectItem>
                 {studioCategories.map((option) => (
                   <SelectItem key={option} value={option}>
-                    {option}
+                    {STUDIO_CATEGORY_LABELS[option]}
                   </SelectItem>
                 ))}
               </SelectContent>

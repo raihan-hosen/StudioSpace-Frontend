@@ -1,5 +1,7 @@
 /** Static site content for the visual foundation (marketing shell + seeded studios). */
 
+import { STUDIO_CATEGORIES, type StudioCategory } from "@/shared";
+
 export const siteConfig = {
   name: "StudioSpace",
   tagline: "Space to make something rare.",
@@ -46,20 +48,16 @@ export const socialLinks: { label: string; href: string; network: SocialNetwork 
   { label: "StudioSpace on Vimeo", href: "https://vimeo.com", network: "vimeo" },
 ];
 
-const studioCategoryValues = [
-  "Photography",
-  "Film & Video",
-  "Music & Audio",
-  "Post-Production",
-  "Creative Sets",
-] as const;
+export type { StudioCategory };
 
-export type StudioCategory = (typeof studioCategoryValues)[number];
-
-export const studioCategories: StudioCategory[] = [...studioCategoryValues];
+export const studioCategories: readonly StudioCategory[] = STUDIO_CATEGORIES;
 
 export function isStudioCategory(value: string | undefined | null): value is StudioCategory {
-  return value !== undefined && value !== null && (studioCategoryValues as readonly string[]).includes(value);
+  return (
+    value !== undefined &&
+    value !== null &&
+    (STUDIO_CATEGORIES as readonly string[]).includes(value)
+  );
 }
 
 export interface Studio {
@@ -83,7 +81,7 @@ export const studios: Studio[] = [
   {
     slug: "northlight-loft",
     name: "Northlight Loft",
-    category: "Photography",
+    category: "photography",
     city: "Brooklyn",
     region: "NY",
     neighborhood: "Williamsburg",
@@ -99,7 +97,7 @@ export const studios: Studio[] = [
   {
     slug: "reverb-hall",
     name: "Reverb Hall",
-    category: "Music & Audio",
+    category: "rehearsal",
     city: "Los Angeles",
     region: "CA",
     neighborhood: "Highland Park",
@@ -115,7 +113,7 @@ export const studios: Studio[] = [
   {
     slug: "frame-24",
     name: "Frame 24",
-    category: "Film & Video",
+    category: "film",
     city: "Atlanta",
     region: "GA",
     neighborhood: "West End",
@@ -131,7 +129,7 @@ export const studios: Studio[] = [
   {
     slug: "paper-moon",
     name: "Paper Moon",
-    category: "Creative Sets",
+    category: "event",
     city: "Chicago",
     region: "IL",
     neighborhood: "Pilsen",
@@ -147,7 +145,7 @@ export const studios: Studio[] = [
   {
     slug: "analog-bench",
     name: "Analog Bench",
-    category: "Post-Production",
+    category: "post-production",
     city: "Austin",
     region: "TX",
     neighborhood: "East Austin",
@@ -163,7 +161,7 @@ export const studios: Studio[] = [
   {
     slug: "signal-farm",
     name: "Signal Farm",
-    category: "Music & Audio",
+    category: "audio",
     city: "Nashville",
     region: "TN",
     neighborhood: "Berry Hill",

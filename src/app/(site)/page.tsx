@@ -2,28 +2,15 @@ import { ArrowRight, ArrowUpRight, Info } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { CategoryTiles } from "@/components/home/category-tiles";
+import { FeaturedStudios } from "@/components/home/featured-studios";
 import { HeroCarousel } from "@/components/home/hero-carousel";
 import { QuickDiscovery } from "@/components/home/quick-discovery";
-import { StudioHighlightCard } from "@/components/home/studio-highlight-card";
 import { SectionHeading } from "@/components/section-heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { studioCategories, studios } from "@/lib/site";
 import { cn } from "@/lib/utils";
-
-const highlightCopyBySlug: Record<string, string> = {
-  "northlight-loft":
-    "North-facing glass and a 24 ft curved cyc wall make this Williamsburg loft a natural fit for editorial, lookbook and campaign days.",
-  "reverb-hall":
-    "A wood-lined live room, isolation booth and analog console give full-band tracking and late-night overdubs room to breathe.",
-  "frame-24":
-    "A true blackout stage with a 32 ft lighting grid and a 24-seat screening room — built for crew days that need space to move.",
-};
-
-const highlights = Object.entries(highlightCopyBySlug).flatMap(([slug, copy]) => {
-  const studio = studios.find((item) => item.slug === slug);
-  return studio ? [{ studio, copy }] : [];
-});
 
 const ownerBenefits = [
   {
@@ -106,42 +93,47 @@ export default function HomePage() {
       </section>
 
       {/* ------------------------------------------------------------------ */}
-      {/* Studio highlights — three image-led cards + centered CTA            */}
+      {/* Featured studios — live from GET /api/studios/featured              */}
       {/* ------------------------------------------------------------------ */}
       <section className="container-page pt-section-sm lg:pt-section" aria-labelledby="highlights-heading">
         <SectionHeading
           id="highlights-heading"
-          eyebrow="Studio highlights"
+          eyebrow="Featured studios"
           title={
             <>
-              Three rooms, <em className="italic">three ways of making.</em>
+              Just listed, <em className="italic">ready for your next shoot.</em>
             </>
           }
-          description="A daylight loft, a recording room with analog warmth and a blackout stage — each one chosen for a different kind of work."
+          description="The newest spaces in the StudioSpace collection, pulled live from the marketplace."
         />
 
-        <div className="mt-10 grid items-stretch gap-x-6 gap-y-12 md:grid-cols-3 lg:mt-12 lg:gap-x-8">
-          {highlights.map(({ studio, copy }, index) => (
-            <StudioHighlightCard
-              key={studio.slug}
-              studio={studio}
-              copy={copy}
-              priority={index === 0}
-            />
-          ))}
-        </div>
+        <FeaturedStudios />
 
         <div className="mt-12 flex flex-col items-center text-center sm:mt-16">
           <Button asChild size="lg" className="h-12 px-7">
             <Link href="/studios">
-              View More Studios
+              Browse all studios
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-          <p className="mt-3 text-sm text-muted">
-            Browse all {studios.length} spaces in the demo collection.
-          </p>
         </div>
+      </section>
+
+      {/* ------------------------------------------------------------------ */}
+      {/* Category tiles — canonical enum values preselect Explore            */}
+      {/* ------------------------------------------------------------------ */}
+      <section className="container-page pt-section-sm lg:pt-section" aria-labelledby="categories-heading">
+        <SectionHeading
+          id="categories-heading"
+          eyebrow="Browse by discipline"
+          title={
+            <>
+              Find the room <em className="italic">that fits the work.</em>
+            </>
+          }
+          description="Pick a discipline to open Explore with that filter already selected."
+        />
+        <CategoryTiles />
       </section>
 
       {/* ------------------------------------------------------------------ */}
