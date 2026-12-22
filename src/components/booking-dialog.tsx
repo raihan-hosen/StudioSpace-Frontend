@@ -207,7 +207,7 @@ export function BookingDialog({ studio, open, onOpenChange }: BookingDialogProps
             </div>
             <div className="flex flex-wrap gap-3">
               <Button asChild>
-                <Link href="/dashboard/bookings">Go to My Bookings</Link>
+                <Link href="/my-bookings">Go to My Bookings</Link>
               </Button>
               <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)}>
                 Done

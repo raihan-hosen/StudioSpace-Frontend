@@ -35,7 +35,7 @@ interface DashboardNavItem {
 const dashboardNav: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "My Listings", href: "/my-listings", icon: Building2 },
-  { label: "My Bookings", href: "/dashboard/bookings", icon: CalendarCheck },
+  { label: "My Bookings", href: "/my-bookings", icon: CalendarCheck },
   { label: "Add New Studio", href: "/add-studio", icon: PlusCircle },
   { label: "Explore Studios", href: "/studios", icon: Search },
 ];

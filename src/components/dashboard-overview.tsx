@@ -44,7 +44,7 @@ const quickActions: { label: string; href: string; icon: LucideIcon; description
   },
   {
     label: "My Bookings",
-    href: "/dashboard/bookings",
+    href: "/my-bookings",
     icon: CalendarCheck,
     description: "Track requests, confirmations and past sessions.",
   },
@@ -224,21 +224,21 @@ export function DashboardOverview() {
               value={summary.bookings.asGuest.upcoming + summary.bookings.asHost.upcoming}
               detail="Pending or confirmed from today"
               icon={CalendarCheck}
-              href="/dashboard/bookings"
+              href="/my-bookings"
             />
             <StatCard
               label="Pending requests"
               value={summary.bookings.asGuest.pending + summary.bookings.asHost.pending}
               detail="Waiting on a host or you"
               icon={Inbox}
-              href="/dashboard/bookings"
+              href="/my-bookings"
             />
             <StatCard
               label="Confirmed sessions"
               value={summary.bookings.asGuest.confirmed + summary.bookings.asHost.confirmed}
               detail="Locked in on both sides"
               icon={CheckCircle2}
-              href="/dashboard/bookings"
+              href="/my-bookings"
             />
           </section>
 
@@ -324,7 +324,7 @@ export function DashboardOverview() {
                   Recent activity
                 </h2>
                 <Link
-                  href="/dashboard/bookings"
+                  href="/my-bookings"
                   className="text-xs font-semibold text-ink underline-offset-4 hover:underline"
                 >
                   View bookings
