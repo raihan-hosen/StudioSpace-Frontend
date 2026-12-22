@@ -25,7 +25,7 @@ export default function MyStudioListingsPage() {
         description="Listings you publish will live here, with their status, rate and next available dates."
         action={
           <Button asChild>
-            <Link href="/studios/new">
+            <Link href="/add-studio">
               Add new studio
               <ArrowUpRight aria-hidden="true" />
             </Link>
@@ -41,7 +41,7 @@ export default function MyStudioListingsPage() {
           action={
             <>
               <Button asChild>
-                <Link href="/studios/new">Start a listing</Link>
+                <Link href="/add-studio">Start a listing</Link>
               </Button>
               <Button asChild variant="outline">
                 <Link href="/dashboard">Back to dashboard</Link>

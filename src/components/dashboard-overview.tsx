@@ -26,7 +26,7 @@ import type { DashboardActivity, DashboardSummary } from "@/shared";
 const quickActions: { label: string; href: string; icon: LucideIcon; description: string }[] = [
   {
     label: "Add New Studio",
-    href: "/studios/new",
+    href: "/add-studio",
     icon: PlusCircle,
     description: "Start a listing for a space you own.",
   },
@@ -385,7 +385,7 @@ export function DashboardOverview() {
                   <Link href="/account">Account details</Link>
                 </Button>
                 <Button asChild variant="ghost" size="sm">
-                  <Link href="/studios/new">
+                  <Link href="/add-studio">
                     <PlusCircle aria-hidden="true" />
                     Add a studio
                   </Link>

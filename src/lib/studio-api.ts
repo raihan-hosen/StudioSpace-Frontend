@@ -1,13 +1,16 @@
 import type {
   Booking,
   CreateBookingInput,
+  CreateStudioInput,
   PaginationMeta,
   PublicReview,
   PublicStudio,
   PublicStudioDetail,
+  Studio,
   StudioAvailability,
   StudioCategory,
   StudioSortOption,
+  UploadImageInput,
 } from "@/shared";
 
 import { apiGet, apiPost, apiRequestWithMeta } from "./api";
@@ -95,6 +98,16 @@ export async function fetchStudioAvailability(
 /** Create a Pending booking; the server computes identity and every price field. */
 export async function createBookingRequest(input: CreateBookingInput): Promise<Booking> {
   return apiPost<Booking>("/bookings", input);
+}
+
+/** Create a studio listing; ownership is derived from the session server-side. */
+export async function createStudioRequest(input: CreateStudioInput): Promise<Studio> {
+  return apiPost<Studio>("/studios", input);
+}
+
+/** Upload a base64 image through our API (provider key stays on the server). */
+export async function uploadStudioImage(input: UploadImageInput): Promise<{ url: string }> {
+  return apiPost<{ url: string }>("/uploads/image", input);
 }
 
 /** Paginated public reviews for a studio. */
