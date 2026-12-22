@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { DashboardOverview } from "@/components/dashboard-overview";
-import { RequireAuth } from "@/components/require-auth";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -9,9 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return (
-    <RequireAuth>
-      <DashboardOverview />
-    </RequireAuth>
-  );
+  return <DashboardOverview />;
 }
