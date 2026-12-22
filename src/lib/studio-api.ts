@@ -1,12 +1,15 @@
 import type {
   Booking,
   CreateBookingInput,
+  CreateReviewResult,
   CreateStudioInput,
   PaginationMeta,
   PublicReview,
   PublicStudio,
   PublicStudioDetail,
   Studio,
+  ReviewEligibility,
+  ReviewInput,
   StudioAvailability,
   StudioCategory,
   StudioSortOption,
@@ -99,6 +102,28 @@ export async function fetchStudioAvailability(
 /** Create a Pending booking; the server computes identity and every price field. */
 export async function createBookingRequest(input: CreateBookingInput): Promise<Booking> {
   return apiPost<Booking>("/bookings", input);
+}
+
+/** Whether the signed-in user may review this studio (server is authoritative). */
+export async function fetchReviewEligibility(
+  studioId: string,
+  signal?: AbortSignal,
+): Promise<ReviewEligibility> {
+  return apiGet<ReviewEligibility>(
+    `/studios/${encodeURIComponent(studioId)}/review-eligibility`,
+    signal ? { signal } : undefined,
+  );
+}
+
+/** Create a review; requires a completed booking, enforced server-side. */
+export async function createReviewRequest(
+  studioId: string,
+  input: ReviewInput,
+): Promise<CreateReviewResult> {
+  return apiPost<CreateReviewResult>(
+    `/studios/${encodeURIComponent(studioId)}/reviews`,
+    input,
+  );
 }
 
 /** Create a studio listing; ownership is derived from the session server-side. */

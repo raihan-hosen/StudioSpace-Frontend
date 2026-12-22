@@ -3,6 +3,7 @@ import { Instrument_Serif, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { AuthProvider } from "@/components/auth-provider";
+import { WishlistProvider } from "@/components/wishlist-provider";
 
 import "./globals.css";
 
@@ -43,7 +44,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          <WishlistProvider>{children}</WishlistProvider>
+        </AuthProvider>
       </body>
     </html>
   );

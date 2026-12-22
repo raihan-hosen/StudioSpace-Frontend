@@ -3,6 +3,7 @@
 import {
   Building2,
   CalendarCheck,
+  Heart,
   LayoutDashboard,
   Menu,
   PlusCircle,
@@ -36,6 +37,7 @@ const dashboardNav: DashboardNavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "My Listings", href: "/my-listings", icon: Building2 },
   { label: "My Bookings", href: "/my-bookings", icon: CalendarCheck },
+  { label: "Saved Studios", href: "/saved-studios", icon: Heart },
   { label: "Add New Studio", href: "/add-studio", icon: PlusCircle },
   { label: "Explore Studios", href: "/studios", icon: Search },
 ];

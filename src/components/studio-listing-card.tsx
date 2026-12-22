@@ -1,6 +1,7 @@
 import { ArrowRight, MapPin, Star } from "lucide-react";
 import Link from "next/link";
 
+import { SaveStudioButton } from "@/components/save-studio-button";
 import { Badge } from "@/components/ui/badge";
 import { STUDIO_CATEGORY_LABELS, type PublicStudio } from "@/shared";
 
@@ -22,7 +23,7 @@ export function StudioListingCard({ studio }: { studio: PublicStudio }) {
   const location = [studio.location.city, studio.location.country].filter(Boolean).join(", ");
 
   return (
-    <article className="group h-full">
+    <article className="group relative h-full">
       <Link
         href={`/studios/${encodeURIComponent(studio.id)}`}
         aria-label={`View details for ${studio.title}`}
@@ -79,6 +80,7 @@ export function StudioListingCard({ studio }: { studio: PublicStudio }) {
           </span>
         </div>
       </Link>
+      <SaveStudioButton studioId={studio.id} className="absolute right-3 top-3 z-10" />
     </article>
   );
 }

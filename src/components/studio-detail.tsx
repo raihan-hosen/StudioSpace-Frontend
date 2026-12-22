@@ -11,20 +11,27 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth-provider";
 import { BookingDialog } from "@/components/booking-dialog";
+import { SaveStudioButton } from "@/components/save-studio-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
 import { ApiRequestError, imageUrl } from "@/lib/api";
-import { fetchStudio, fetchStudioReviews } from "@/lib/studio-api";
+import {
+  createReviewRequest,
+  fetchReviewEligibility,
+  fetchStudio,
+  fetchStudioReviews,
+} from "@/lib/studio-api";
 import {
   STUDIO_CATEGORY_LABELS,
   type PublicReview,
   type PublicStudioDetail,
+  type ReviewEligibility,
 } from "@/shared";
 
 type LoadState = "loading" | "ready" | "not-found" | "error";
@@ -185,7 +192,15 @@ function BookingSummary({
 /* Reviews                                                             */
 /* ------------------------------------------------------------------ */
 
-function StudioReviews({ studioId }: { studioId: string }) {
+function StudioReviews({
+  studioId,
+  onAggregateChange,
+}: {
+  studioId: string;
+  onAggregateChange?: (aggregate: { rating: number; totalReviews: number }) => void;
+}) {
+  const router = useRouter();
+  const { status } = useAuth();
   const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [total, setTotal] = useState<number | null>(null);
   const [hasNext, setHasNext] = useState(false);
@@ -193,6 +208,13 @@ function StudioReviews({ studioId }: { studioId: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [eligibility, setEligibility] = useState<ReviewEligibility | null>(null);
+  const [eligibilityError, setEligibilityError] = useState<string | null>(null);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -216,6 +238,25 @@ function StudioReviews({ studioId }: { studioId: string }) {
     return () => controller.abort();
   }, [studioId, page, retryKey]);
 
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    const controller = new AbortController();
+    fetchReviewEligibility(studioId, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setEligibility(result);
+          setEligibilityError(null);
+        }
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        setEligibilityError(
+          caught instanceof Error ? caught.message : "Could not check review eligibility.",
+        );
+      });
+    return () => controller.abort();
+  }, [studioId, status]);
+
   function loadMore(): void {
     setLoading(true);
     setPage((current) => current + 1);
@@ -231,6 +272,43 @@ function StudioReviews({ studioId }: { studioId: string }) {
     setRetryKey((key) => key + 1);
   }
 
+  async function submitReview(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setReviewError(null);
+    setReviewNotice(null);
+    try {
+      const result = await createReviewRequest(studioId, {
+        rating,
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
+      });
+      setReviews((previous) => [result.review, ...previous]);
+      setTotal((current) => (current ?? 0) + 1);
+      setEligibility({
+        eligible: false,
+        reason: "already-reviewed",
+        message: "You already reviewed this studio.",
+        hasReview: true,
+      });
+      setReviewNotice("Your review was published.");
+      setComment("");
+      onAggregateChange?.(result.studio);
+    } catch (caught: unknown) {
+      if (caught instanceof ApiRequestError) {
+        if (caught.status === 401) {
+          router.push(`/login?redirect=${encodeURIComponent(`/studios/${studioId}`)}`);
+          return;
+        }
+        setReviewError(caught.message);
+      } else {
+        setReviewError("Could not publish your review. Please try again.");
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <section aria-labelledby="reviews-heading" className="mt-12 border-t border-line pt-10">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -242,6 +320,87 @@ function StudioReviews({ studioId }: { studioId: string }) {
             {total} {total === 1 ? "review" : "reviews"}
           </p>
         ) : null}
+      </div>
+
+      {/* Review eligibility + form */}
+      <div className="mt-6 rounded-lg border border-line bg-paper p-5 shadow-card">
+        {status === "loading" ? (
+          <p className="text-sm text-muted">Checking your review eligibility…</p>
+        ) : status !== "authenticated" ? (
+          <p className="text-sm text-muted">
+            <Link
+              href={`/login?redirect=${encodeURIComponent(`/studios/${studioId}`)}`}
+              className="font-semibold text-ink underline-offset-4 hover:underline"
+            >
+              Sign in
+            </Link>{" "}
+            to leave a review. Reviews are open to guests with a completed booking.
+          </p>
+        ) : eligibilityError ? (
+          <p className="text-sm text-muted">{eligibilityError}</p>
+        ) : eligibility === null ? (
+          <p className="text-sm text-muted">Checking your review eligibility…</p>
+        ) : !eligibility.eligible ? (
+          <p className="text-sm text-muted">{eligibility.message}</p>
+        ) : (
+          <form onSubmit={(event) => void submitReview(event)} className="flex flex-col gap-4">
+            <div>
+              <p className="text-sm font-semibold text-ink">Share your experience</p>
+              <p className="mt-1 text-xs text-muted">{eligibility.message}</p>
+            </div>
+            <fieldset>
+              <legend className="eyebrow text-muted">Rating</legend>
+              <div className="mt-2 flex items-center gap-1">
+                {[1, 2, 3, 4, 5].map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-label={`${value} star${value === 1 ? "" : "s"}`}
+                    aria-pressed={rating === value}
+                    onClick={() => setRating(value)}
+                    className="rounded p-0.5 focus-visible:outline-offset-2"
+                  >
+                    <Star
+                      className={
+                        value <= rating
+                          ? "size-6 fill-current text-accent"
+                          : "size-6 text-line-strong"
+                      }
+                      aria-hidden="true"
+                    />
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <div className="flex flex-col gap-2">
+              <label htmlFor="review-comment" className="eyebrow text-muted">
+                Comment (optional)
+              </label>
+              <textarea
+                id="review-comment"
+                rows={3}
+                maxLength={2000}
+                value={comment}
+                onChange={(event) => setComment(event.target.value)}
+                placeholder="What was the light, the room, the crew experience like?"
+                className="w-full rounded-md border border-line-strong/70 bg-paper px-3.5 py-3 text-sm text-ink transition-colors placeholder:text-muted/65 hover:border-line-strong focus-visible:border-ink"
+              />
+            </div>
+            {reviewError ? (
+              <p role="alert" className="rounded-md border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
+                {reviewError}
+              </p>
+            ) : null}
+            {reviewNotice ? (
+              <p role="status" className="rounded-md border border-success/30 bg-success/[0.08] px-4 py-3 text-sm text-ink">
+                {reviewNotice}
+              </p>
+            ) : null}
+            <Button type="submit" disabled={submitting} className="self-start">
+              {submitting ? "Publishing…" : "Publish review"}
+            </Button>
+          </form>
+        )}
       </div>
 
       {error ? (
@@ -448,6 +607,7 @@ export function StudioDetail({
               ) : (
                 <span className="text-sm text-muted">New listing · no reviews yet</span>
               )}
+              <SaveStudioButton studioId={studio.id} className="ml-auto" />
             </div>
 
             <h1 className="mt-4 text-balance font-display text-title leading-[0.95] tracking-[-0.03em] text-ink sm:text-display">
@@ -511,7 +671,12 @@ export function StudioDetail({
             </div>
           </section>
 
-          <StudioReviews studioId={studio.id} />
+          <StudioReviews
+            studioId={studio.id}
+            onAggregateChange={(aggregate) =>
+              setStudio((previous) => (previous ? { ...previous, ...aggregate } : previous))
+            }
+          />
         </div>
 
         <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label="Booking summary">
