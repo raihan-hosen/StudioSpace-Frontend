@@ -1,6 +1,8 @@
 import type {
   PaginationMeta,
+  PublicReview,
   PublicStudio,
+  PublicStudioDetail,
   StudioCategory,
   StudioSortOption,
 } from "@/shared";
@@ -54,6 +56,42 @@ export function studioListQuery(filters: StudioFilters): URLSearchParams {
 
 export async function fetchFeaturedStudios(signal?: AbortSignal): Promise<PublicStudio[]> {
   return apiGet<PublicStudio[]>("/studios/featured", signal ? { signal } : undefined);
+}
+
+/** One studio's public detail payload (safe host display info included). */
+export async function fetchStudio(
+  studioId: string,
+  signal?: AbortSignal,
+): Promise<PublicStudioDetail> {
+  return apiGet<PublicStudioDetail>(
+    `/studios/${encodeURIComponent(studioId)}`,
+    signal ? { signal } : undefined,
+  );
+}
+
+export interface StudioReviewsResult {
+  reviews: PublicReview[];
+  pagination: PaginationMeta;
+}
+
+/** Paginated public reviews for a studio. */
+export async function fetchStudioReviews(
+  studioId: string,
+  options: { page?: number; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<StudioReviewsResult> {
+  const params = new URLSearchParams();
+  params.set("page", String(options.page ?? 1));
+  params.set("limit", String(options.limit ?? 5));
+  const result = await apiRequestWithMeta<PublicReview[]>(
+    `/studios/${encodeURIComponent(studioId)}/reviews?${params.toString()}`,
+    signal ? { signal } : undefined,
+  );
+  const pagination = result.meta.pagination;
+  if (!pagination) {
+    throw new Error("The reviews response did not include pagination metadata.");
+  }
+  return { reviews: result.data, pagination };
 }
 
 /** Server-filtered, paginated studio discovery. */
