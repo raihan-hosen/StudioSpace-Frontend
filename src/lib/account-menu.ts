@@ -16,6 +16,6 @@ export interface AccountMenuItem {
 export const accountMenu: AccountMenuItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { label: "Add New Studio", href: "/add-studio", icon: PlusCircle },
-  { label: "My Studio Listings", href: "/dashboard/studios", icon: Building2 },
+  { label: "My Studio Listings", href: "/my-listings", icon: Building2 },
   { label: "My Bookings", href: "/dashboard/bookings", icon: CalendarCheck },
 ];

@@ -159,6 +159,20 @@ export async function apiPost<T>(path: string, body?: unknown, init?: RequestIni
   });
 }
 
+/** Perform a JSON PATCH against the API and unwrap the standard envelope. */
+export async function apiPatch<T>(path: string, body?: unknown, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, {
+    ...init,
+    method: "PATCH",
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+}
+
+/** Perform a DELETE against the API and unwrap the standard envelope. */
+export async function apiDelete<T>(path: string, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, { ...init, method: "DELETE" });
+}
+
 /** Fetch the API health status (no caching — used for live status only). */
 export async function fetchHealth(signal?: AbortSignal): Promise<HealthPayload> {
   return apiGet<HealthPayload>("/health", { signal });

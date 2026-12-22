@@ -38,7 +38,7 @@ const quickActions: { label: string; href: string; icon: LucideIcon; description
   },
   {
     label: "My Listings",
-    href: "/dashboard/studios",
+    href: "/my-listings",
     icon: Building2,
     description: "Manage the studios you have published.",
   },
@@ -217,7 +217,7 @@ export function DashboardOverview() {
               value={summary.studios.total}
               detail="Spaces you own"
               icon={Building2}
-              href="/dashboard/studios"
+              href="/my-listings"
             />
             <StatCard
               label="Upcoming bookings"

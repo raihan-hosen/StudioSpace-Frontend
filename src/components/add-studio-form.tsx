@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ApiRequestError } from "@/lib/api";
-import { createStudioRequest, uploadStudioImage } from "@/lib/studio-api";
+import { createStudioRequest, updateStudioRequest, uploadStudioImage } from "@/lib/studio-api";
 import {
   createStudioSchema,
   STUDIO_CATEGORIES,
@@ -50,6 +50,21 @@ interface FormValues {
   imageUrl: string;
 }
 
+/** Owner record passed to the edit form. */
+export interface StudioFormInitial {
+  title: string;
+  category: StudioCategory;
+  hourlyRate: number;
+  securityDeposit: number;
+  maxCapacity: number;
+  location: { address: string; city: string; country: string; postalCode?: string };
+  overview: string;
+  imageUrl?: string;
+  gallery: string[];
+  amenities: string[];
+  isActive: boolean;
+}
+
 const INITIAL: FormValues = {
   title: "",
   category: "photography",
@@ -77,15 +92,41 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }
 
-export function AddStudioForm() {
+export function StudioForm({
+  mode = "create",
+  studioId,
+  initial,
+}: {
+  mode?: "create" | "edit";
+  studioId?: string;
+  initial?: StudioFormInitial;
+}) {
   const { user } = useAuth();
   const router = useRouter();
+  const editing = mode === "edit" && Boolean(studioId);
 
-  const [values, setValues] = useState<FormValues>(INITIAL);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [gallery, setGallery] = useState<string[]>([]);
+  const [values, setValues] = useState<FormValues>(() =>
+    initial
+      ? {
+          title: initial.title,
+          category: initial.category,
+          hourlyRate: String(initial.hourlyRate),
+          securityDeposit: String(initial.securityDeposit),
+          maxCapacity: String(initial.maxCapacity),
+          address: initial.location.address,
+          city: initial.location.city,
+          country: initial.location.country,
+          postalCode: initial.location.postalCode ?? "",
+          overview: initial.overview,
+          imageUrl: initial.imageUrl ?? "",
+        }
+      : INITIAL,
+  );
+  const [imagePreview, setImagePreview] = useState<string | null>(initial?.imageUrl ?? null);
+  const [gallery, setGallery] = useState<string[]>(initial?.gallery ?? []);
   const [galleryUrl, setGalleryUrl] = useState("");
-  const [amenities, setAmenities] = useState<string[]>([]);
+  const [amenities, setAmenities] = useState<string[]>(initial?.amenities ?? []);
+  const [isActive, setIsActive] = useState(initial?.isActive ?? true);
   const [amenityInput, setAmenityInput] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -229,13 +270,21 @@ export function AddStudioForm() {
 
     setSubmitting(true);
     try {
-      const studio = await createStudioRequest(parsed.data);
-      setSuccess(`“${studio.title}” was created. Taking you to My Listings…`);
+      const studio =
+        editing && studioId
+          ? await updateStudioRequest(studioId, { ...parsed.data, isActive })
+          : await createStudioRequest(parsed.data);
+      setSuccess(
+        editing
+          ? `“${studio.title}” was updated. Taking you to My Listings…`
+          : `“${studio.title}” was created. Taking you to My Listings…`,
+      );
       setTimeout(() => router.push("/my-listings"), 1400);
     } catch (error: unknown) {
       if (error instanceof ApiRequestError) {
         if (error.status === 401) {
-          router.push(`/login?redirect=${encodeURIComponent("/add-studio")}`);
+          const redirect = editing && studioId ? `/studios/edit/${studioId}` : "/add-studio";
+          router.push(`/login?redirect=${encodeURIComponent(redirect)}`);
           return;
         }
         setFormError(error.message);
@@ -657,7 +706,7 @@ export function AddStudioForm() {
         {/* Summary / submit */}
         <aside className="lg:sticky lg:top-24">
           <div className="rounded-lg border border-line bg-paper p-6 shadow-card">
-            <p className="eyebrow text-muted">New listing</p>
+            <p className="eyebrow text-muted">{editing ? "Edit listing" : "New listing"}</p>
             <p className="mt-3 font-display text-3xl leading-none tracking-[-0.02em] text-ink">
               {values.title.trim() || "Untitled studio"}
             </p>
@@ -696,6 +745,23 @@ export function AddStudioForm() {
               </p>
             ) : null}
 
+            {editing ? (
+              <label className="mt-4 flex items-start gap-2 text-sm text-ink-soft">
+                <input
+                  type="checkbox"
+                  checked={isActive}
+                  onChange={(event) => setIsActive(event.target.checked)}
+                  className="mt-0.5 size-4 accent-ink"
+                />
+                <span>
+                  Listing is active
+                  <span className="block text-xs text-muted">
+                    Inactive listings stay here but are hidden from Explore and booking.
+                  </span>
+                </span>
+              </label>
+            ) : null}
+
             <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy || Boolean(success)}>
               {uploading ? (
                 <>
@@ -707,6 +773,8 @@ export function AddStudioForm() {
                   <LoaderCircle className="animate-spin" aria-hidden="true" />
                   Creating listing…
                 </>
+              ) : editing ? (
+                "Save changes"
               ) : (
                 "Create studio"
               )}
@@ -719,4 +787,9 @@ export function AddStudioForm() {
       </div>
     </form>
   );
+}
+
+/** Create-mode wrapper used by /add-studio. */
+export function AddStudioForm() {
+  return <StudioForm mode="create" />;
 }

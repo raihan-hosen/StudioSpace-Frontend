@@ -10,10 +10,11 @@ import type {
   StudioAvailability,
   StudioCategory,
   StudioSortOption,
+  UpdateStudioInput,
   UploadImageInput,
 } from "@/shared";
 
-import { apiGet, apiPost, apiRequestWithMeta } from "./api";
+import { apiDelete, apiGet, apiPatch, apiPost, apiRequestWithMeta } from "./api";
 
 /**
  * Public studio browse endpoints. All request configuration (base URL,
@@ -108,6 +109,40 @@ export async function createStudioRequest(input: CreateStudioInput): Promise<Stu
 /** Upload a base64 image through our API (provider key stays on the server). */
 export async function uploadStudioImage(input: UploadImageInput): Promise<{ url: string }> {
   return apiPost<{ url: string }>("/uploads/image", input);
+}
+
+/** Owner's listings, including inactive ones. */
+export async function fetchMyStudios(signal?: AbortSignal): Promise<Studio[]> {
+  return apiGet<Studio[]>("/studios/mine", signal ? { signal } : undefined);
+}
+
+/** Owner-only record used to prefill the edit form. */
+export async function fetchManagedStudio(
+  studioId: string,
+  signal?: AbortSignal,
+): Promise<Studio> {
+  return apiGet<Studio>(
+    `/studios/${encodeURIComponent(studioId)}/manage`,
+    signal ? { signal } : undefined,
+  );
+}
+
+export async function updateStudioRequest(
+  studioId: string,
+  input: UpdateStudioInput,
+): Promise<Studio> {
+  return apiPatch<Studio>(`/studios/${encodeURIComponent(studioId)}`, input);
+}
+
+export interface DeleteStudioResult {
+  deleted: boolean;
+  deactivated: boolean;
+  activeBookings: number;
+  message: string;
+}
+
+export async function deleteStudioRequest(studioId: string): Promise<DeleteStudioResult> {
+  return apiDelete<DeleteStudioResult>(`/studios/${encodeURIComponent(studioId)}`);
 }
 
 /** Paginated public reviews for a studio. */
