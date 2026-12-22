@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -346,7 +347,7 @@ export function StudioExplorer({ initialFilters = {} }: StudioExplorerProps) {
                   <SlidersHorizontal aria-hidden="true" />
                   Filters
                   {activeFilterCount > 0 ? (
-                    <span className="ml-1 rounded-pill bg-ink px-1.5 text-[0.625rem] text-cream">
+                    <span className="ml-1 rounded-pill bg-ink px-1.5 text-[0.625rem] text-on-ink">
                       {activeFilterCount}
                     </span>
                   ) : null}
@@ -355,6 +356,9 @@ export function StudioExplorer({ initialFilters = {} }: StudioExplorerProps) {
               <DialogContent className="inset-x-0 bottom-0 top-auto left-0 max-h-[85vh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none rounded-t-xl p-6 data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom sm:max-w-none">
                 <DialogHeader>
                   <DialogTitle>Filters</DialogTitle>
+                  <DialogDescription className="sr-only">
+                    Narrow the studio list by search, discipline, location, rate and capacity.
+                  </DialogDescription>
                 </DialogHeader>
                 {filtersForm}
               </DialogContent>

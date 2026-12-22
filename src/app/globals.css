@@ -34,6 +34,8 @@
   --color-accent-soft: #ecd9cb;
   --color-danger: #b23a2c;
   --color-success: #3d6a50;
+  /* Foreground for solid `bg-ink` controls (flips with the theme). */
+  --color-on-ink: #f1ece2;
 
   /* Type scale — fluid display sizes, fixed UI sizes. */
   --text-hero: clamp(3.25rem, 9.5vw, 8.5rem);
@@ -83,9 +85,54 @@
   --breakpoint-2xl: 96rem; /* 1536px — wide */
 }
 
-/* Theme hook: prompt 15 will introduce the ThemeProvider and override the
-   surface/foreground tokens here, e.g. `[data-theme="dark"] { --color-canvas: … }`.
-   Components only ever reference tokens, so no component changes will be needed. */
+/* -------------------------------------------------------------------------- */
+/* Dark theme                                                                  */
+/*                                                                             */
+/* The inline boot script in app/layout.tsx sets data-theme before first paint, */
+/* so tokens are correct on the very first render (no flash). Components only  */
+/* reference tokens, so surfaces, borders and text flip together.             */
+/* -------------------------------------------------------------------------- */
+
+html {
+  color-scheme: light;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-canvas: #12110e;
+  --color-canvas-deep: #1b1a16;
+  --color-paper: #1b1a16;
+  --color-ink: #f1ece2;
+  --color-ink-soft: #d8d1c5;
+  --color-muted: #a39c90;
+  --color-line: #2f2c26;
+  --color-line-strong: #514c42;
+  --color-night: #0b0a08;
+  --color-night-soft: #15140f;
+  --color-night-line: #2f2c26;
+  --color-night-muted: #b8b1a5;
+  --color-cream: #f1ece2;
+  --color-accent: #e28155;
+  --color-accent-strong: #f2a988;
+  --color-accent-soft: #3a251c;
+  --color-danger: #e28070;
+  --color-success: #83c39c;
+  --color-on-ink: #12110e;
+}
+
+/* Theme toggle icon swap (data-theme is set before hydration). */
+.theme-icon-dark {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-icon-dark {
+  display: inline-block;
+}
+
+html[data-theme="dark"] .theme-icon-light {
+  display: none;
+}
 
 @layer base {
   *,

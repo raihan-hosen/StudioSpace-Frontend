@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -62,7 +63,7 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors",
                 active
-                  ? "bg-ink text-cream"
+                  ? "bg-ink text-on-ink"
                   : "text-ink-soft hover:bg-ink/[0.06] hover:text-ink",
               )}
             >
@@ -124,6 +125,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 <DialogContent className="inset-y-0 left-0 top-0 h-dvh w-[min(20rem,88vw)] max-w-none translate-x-0 translate-y-0 grid-rows-[auto_1fr] gap-0 overflow-y-auto rounded-none border-0 border-r border-line bg-paper p-0 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left">
                   <DialogHeader className="border-b border-line p-4">
                     <DialogTitle className="font-display text-3xl">Dashboard</DialogTitle>
+                    <DialogDescription className="sr-only">
+                      Navigate between your dashboard sections.
+                    </DialogDescription>
                   </DialogHeader>
                   <div className="flex flex-col gap-5 p-4">
                     <ProfileMini />

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth-provider";
@@ -214,7 +215,6 @@ function StudioReviews({
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
-  const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -277,7 +277,6 @@ function StudioReviews({
     if (submitting) return;
     setSubmitting(true);
     setReviewError(null);
-    setReviewNotice(null);
     try {
       const result = await createReviewRequest(studioId, {
         rating,
@@ -291,7 +290,7 @@ function StudioReviews({
         message: "You already reviewed this studio.",
         hasReview: true,
       });
-      setReviewNotice("Your review was published.");
+      toast.success("Your review was published.");
       setComment("");
       onAggregateChange?.(result.studio);
     } catch (caught: unknown) {
@@ -389,11 +388,6 @@ function StudioReviews({
             {reviewError ? (
               <p role="alert" className="rounded-md border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger">
                 {reviewError}
-              </p>
-            ) : null}
-            {reviewNotice ? (
-              <p role="status" className="rounded-md border border-success/30 bg-success/[0.08] px-4 py-3 text-sm text-ink">
-                {reviewNotice}
               </p>
             ) : null}
             <Button type="submit" disabled={submitting} className="self-start">

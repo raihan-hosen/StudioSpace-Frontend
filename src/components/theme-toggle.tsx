@@ -1,14 +1,41 @@
+"use client";
+
+import { Moon, Sun } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+
+const STORAGE_KEY = "studiospace-theme";
+
+function toggleTheme(): void {
+  const root = document.documentElement;
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  root.style.colorScheme = next;
+  try {
+    localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // Private mode / storage disabled: the theme still applies for this page.
+  }
+}
+
 /**
- * Theme control — UI hook point only.
- *
- * No ThemeProvider is mounted yet (prompt 15 owns that). The header renders
- * `<ThemeToggle />` in its action cluster; until the provider lands this slot
- * renders nothing, so no dead control is exposed to users. In prompt 15:
- *   1. mount the provider in `app/layout.tsx` and add `data-theme` token
- *      overrides in `globals.css` (see the "Theme hook" comment),
- *   2. replace the body of this component with the real toggle button
- *      (aria-label "Switch to dark theme" / "Switch to light theme").
+ * Light/dark switch. The resolved theme is stored on `<html data-theme>`, set by
+ * the boot script in the root layout before first paint, so there is no flash
+ * and this button needs no hydration-sensitive state.
  */
 export function ThemeToggle() {
-  return null;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
+      aria-label="Toggle color theme"
+      title="Toggle color theme"
+      className="text-cream hover:bg-cream/10 hover:text-cream"
+    >
+      <Moon className="theme-icon-light size-5" aria-hidden="true" />
+      <Sun className="theme-icon-dark size-5" aria-hidden="true" />
+    </Button>
+  );
 }

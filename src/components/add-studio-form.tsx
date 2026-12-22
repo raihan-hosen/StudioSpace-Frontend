@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2, LoaderCircle, Plus, X } from "lucide-react";
+import { LoaderCircle, Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth-provider";
@@ -274,10 +275,11 @@ export function StudioForm({
         editing && studioId
           ? await updateStudioRequest(studioId, { ...parsed.data, isActive })
           : await createStudioRequest(parsed.data);
-      setSuccess(
+      setSuccess(studio.title);
+      toast.success(
         editing
-          ? `“${studio.title}” was updated. Taking you to My Listings…`
-          : `“${studio.title}” was created. Taking you to My Listings…`,
+          ? `“${studio.title}” was updated.`
+          : `“${studio.title}” was created.`,
       );
       setTimeout(() => router.push("/my-listings"), 1400);
     } catch (error: unknown) {
@@ -628,7 +630,7 @@ export function StudioForm({
                     onClick={() => toggleAmenity(amenity)}
                     className={
                       selected
-                        ? "rounded-pill border border-ink bg-ink px-3.5 py-1.5 text-sm text-cream"
+                        ? "rounded-pill border border-ink bg-ink px-3.5 py-1.5 text-sm text-on-ink"
                         : "rounded-pill border border-line px-3.5 py-1.5 text-sm text-ink-soft hover:border-line-strong"
                     }
                   >
@@ -738,13 +740,6 @@ export function StudioForm({
                 {formError}
               </p>
             ) : null}
-            {success ? (
-              <p role="status" className="mt-4 flex items-start gap-2 rounded-md border border-success/30 bg-success/[0.08] px-4 py-3 text-sm text-ink">
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-                {success}
-              </p>
-            ) : null}
-
             {editing ? (
               <label className="mt-4 flex items-start gap-2 text-sm text-ink-soft">
                 <input

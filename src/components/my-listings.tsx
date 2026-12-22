@@ -2,6 +2,7 @@
 
 import { Building2, Pencil, RotateCw, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -69,7 +70,6 @@ export function MyListings() {
   const [target, setTarget] = useState<Studio | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -111,7 +111,7 @@ export function MyListings() {
               )
           : previous,
       );
-      setNotice(result.message);
+      toast.success(result.message);
       setTarget(null);
     } catch (caught: unknown) {
       if (caught instanceof ApiRequestError) {
@@ -164,12 +164,6 @@ export function MyListings() {
 
   return (
     <div className="mt-8">
-      {notice ? (
-        <p role="status" className="mb-4 rounded-md border border-success/30 bg-success/[0.08] px-4 py-3 text-sm text-ink">
-          {notice}
-        </p>
-      ) : null}
-
       {/* Desktop table */}
       <div className="hidden overflow-hidden rounded-lg border border-line bg-paper shadow-card lg:block">
         <table className="w-full text-left text-sm">

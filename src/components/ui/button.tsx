@@ -14,15 +14,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-ink text-cream hover:bg-ink-soft",
+        default: "bg-ink text-on-ink hover:bg-ink-soft",
         outline: "border border-ink/20 bg-transparent text-ink hover:border-ink/50 hover:bg-ink/[0.05]",
-        secondary: "border border-line bg-paper text-ink hover:border-line-strong hover:bg-white",
+        secondary: "border border-line bg-paper text-ink hover:border-line-strong hover:bg-canvas",
         ghost: "text-ink hover:bg-ink/[0.06]",
         link: "h-auto rounded-none px-0 text-ink underline-offset-4 hover:underline",
-        inverse: "bg-cream text-ink hover:bg-white",
+        inverse: "bg-cream text-night hover:bg-white",
         "inverse-outline": "border border-cream/25 text-cream hover:border-cream/60 hover:bg-cream/10",
-        destructive: "bg-danger text-cream hover:bg-danger/90",
-        google: "border border-line-strong/70 bg-white text-ink hover:border-line-strong hover:bg-canvas",
+        destructive: "bg-danger text-on-ink hover:bg-danger/90",
+        google: "border border-line-strong/70 bg-paper text-ink hover:border-line-strong hover:bg-canvas",
       },
       size: {
         sm: "h-9 px-3.5 text-[0.8125rem]",

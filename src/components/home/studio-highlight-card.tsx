@@ -60,7 +60,7 @@ export function StudioHighlightCard({ studio, copy, priority = false }: StudioHi
             </div>
             <span
               aria-hidden="true"
-              className="mt-1 inline-grid size-9 shrink-0 place-items-center rounded-full border border-line text-ink transition-[background-color,border-color,color,transform] duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-cream"
+              className="mt-1 inline-grid size-9 shrink-0 place-items-center rounded-full border border-line text-ink transition-[background-color,border-color,color,transform] duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-on-ink"
             >
               <ArrowUpRight className="size-4" />
             </span>

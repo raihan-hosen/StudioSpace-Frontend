@@ -59,7 +59,7 @@ export function StudioCard({ studio, href, anchor = true, priority = false }: St
             </h3>
             <span
               aria-hidden="true"
-              className="mt-0.5 inline-grid size-8 shrink-0 place-items-center rounded-full border border-line text-ink transition-[background-color,border-color,transform] duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-cream"
+              className="mt-0.5 inline-grid size-8 shrink-0 place-items-center rounded-full border border-line text-ink transition-[background-color,border-color,transform] duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-on-ink"
             >
               <ArrowUpRight className="size-3.5" />
             </span>

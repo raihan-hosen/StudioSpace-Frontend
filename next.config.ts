@@ -1,5 +1,15 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
+
+/**
+ * Standalone deployments (Vercel) install dependencies inside `client/`, so the
+ * project itself is the Turbopack root. In the local hoisted dev workspace the
+ * packages live one level up, so point there to keep local builds working.
+ */
+const turbopackRoot = existsSync(path.join(__dirname, "..", "node_modules", "next"))
+  ? path.join(__dirname, "..")
+  : __dirname;
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
@@ -9,12 +19,8 @@ const nextConfig: NextConfig = {
     // native `sharp` dependency while still using next/image for layout stability.
     unoptimized: true,
   },
-  // Monorepo root: `client/.git` is nested inside the workspace, so Next.js would
-  // otherwise treat `client/` as the root and fail to resolve `next` and the
-  // `@studiospace/shared` workspace package, which both live at the parent
-  // (lockfile) directory. See next/dist/docs → turbopack.root.
   turbopack: {
-    root: path.join(__dirname, ".."),
+    root: turbopackRoot,
     rules: {
       // Tailwind CSS v4 through Turbopack (see next/dist/docs → css.md).
       "*.css": {

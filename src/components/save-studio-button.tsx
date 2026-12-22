@@ -2,9 +2,9 @@
 
 import { Heart, LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { toast } from "sonner";
 import { useWishlist } from "@/components/wishlist-provider";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +22,6 @@ export function SaveStudioButton({
   const { status } = useAuth();
   const { isSaved, isPending, toggle } = useWishlist();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
 
   const saved = isSaved(studioId);
   const pending = isPending(studioId);
@@ -35,10 +34,9 @@ export function SaveStudioButton({
       return;
     }
     try {
-      setError(null);
       await toggle(studioId);
     } catch (caught: unknown) {
-      setError(caught instanceof Error ? caught.message : "Could not update saved studios.");
+      toast.error(caught instanceof Error ? caught.message : "Could not update saved studios.");
     }
   }
 
@@ -53,8 +51,8 @@ export function SaveStudioButton({
         className={cn(
           "inline-grid size-9 place-items-center rounded-full border shadow-card backdrop-blur transition-colors focus-visible:outline-offset-4 disabled:opacity-60",
           saved
-            ? "border-ink bg-ink text-cream"
-            : "border-line bg-cream/90 text-ink hover:border-ink",
+            ? "border-ink bg-ink text-on-ink"
+            : "border-line bg-cream/90 text-night hover:border-ink",
         )}
       >
         {pending ? (
@@ -63,11 +61,6 @@ export function SaveStudioButton({
           <Heart className={cn("size-4", saved && "fill-current")} aria-hidden="true" />
         )}
       </button>
-      {error ? (
-        <span role="alert" className="sr-only">
-          {error}
-        </span>
-      ) : null}
     </span>
   );
 }

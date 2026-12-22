@@ -2,6 +2,7 @@
 
 import { CalendarDays, Clock, RotateCw, Ticket } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -172,7 +173,6 @@ export function MyBookings() {
   const [target, setTarget] = useState<{ booking: Booking; action: Action } | null>(null);
   const [actionPending, setActionPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -239,7 +239,7 @@ export function MyBookings() {
             }
           : previous,
       );
-      setNotice(
+      toast.success(
         target.action === "cancel"
           ? "Booking cancelled."
           : target.action === "confirm"
@@ -285,7 +285,7 @@ export function MyBookings() {
               onClick={() => resetTo(option, status)}
               className={
                 view === option
-                  ? "rounded px-3.5 py-1.5 text-sm font-semibold bg-ink text-cream"
+                  ? "rounded px-3.5 py-1.5 text-sm font-semibold bg-ink text-on-ink"
                   : "rounded px-3.5 py-1.5 text-sm font-medium text-muted hover:text-ink"
               }
             >
@@ -315,12 +315,6 @@ export function MyBookings() {
           </Select>
         </div>
       </div>
-
-      {notice ? (
-        <p role="status" className="mt-4 rounded-md border border-success/30 bg-success/[0.08] px-4 py-3 text-sm text-ink">
-          {notice}
-        </p>
-      ) : null}
 
       {error ? (
         <div role="alert" className="mt-6 flex flex-col items-start gap-4 rounded-lg border border-danger/25 bg-danger/[0.06] p-6">

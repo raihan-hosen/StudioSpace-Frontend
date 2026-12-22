@@ -119,9 +119,13 @@ export async function apiRequestWithMeta<T>(
   try {
     body = (await response.json()) as ApiResponse<T>;
   } catch {
-    // A non-JSON body (proxy error page, gateway timeout) is not the API's
-    // envelope — surface it as a plain HTTP failure.
-    throw new ApiRequestError(`Request failed with status ${response.status}`, {
+    // A non-JSON body (proxy error page, Vercel auth wall, gateway timeout) is
+    // not the API's envelope — surface it as a plain HTTP failure with a hint.
+    const hint =
+      response.status === 401 || response.status === 403
+        ? " The API may be protected or the URL may be wrong."
+        : "";
+    throw new ApiRequestError(`Request failed with status ${response.status}.${hint}`, {
       status: response.status,
     });
   }

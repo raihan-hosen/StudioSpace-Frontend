@@ -3,6 +3,7 @@
 import { CheckCircle2, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -157,6 +158,7 @@ export function BookingDialog({ studio, open, onOpenChange }: BookingDialogProps
         endTime,
       });
       setSuccess(booking);
+      toast.success("Booking request sent.");
     } catch (error: unknown) {
       if (error instanceof ApiRequestError) {
         if (error.status === 401) {

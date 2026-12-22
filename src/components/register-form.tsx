@@ -47,13 +47,19 @@ export function RegisterForm({ redirect, initialError }: { redirect: string; ini
   const [formError, setFormError] = useState<string | null>(googleErrorMessage(initialError));
   const [submitting, setSubmitting] = useState(false);
   const [googleEnabled, setGoogleEnabled] = useState<boolean | null>(null);
+  const [providersError, setProvidersError] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
     fetchAuthProviders(controller.signal)
-      .then((providers) => setGoogleEnabled(providers.google))
+      .then((providers) => {
+        setGoogleEnabled(providers.google);
+        setProvidersError(false);
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setGoogleEnabled(false);
+        if (controller.signal.aborted) return;
+        setGoogleEnabled(false);
+        setProvidersError(true);
       });
     return () => controller.abort();
   }, []);
@@ -225,6 +231,12 @@ export function RegisterForm({ redirect, initialError }: { redirect: string; ini
         <span className="h-px flex-1 bg-line" />
       </div>
 
+      {providersError ? (
+        <p role="alert" className="mb-3 text-xs leading-relaxed text-danger">
+          Could not reach the sign-in service. Check your connection, then try again.
+        </p>
+      ) : null}
+
       <Button
         variant="google"
         size="lg"
@@ -240,7 +252,9 @@ export function RegisterForm({ redirect, initialError }: { redirect: string; ini
           ? "Checking Google sign-in…"
           : googleEnabled
             ? "Sign up with Google"
-            : "Google sign-in is not configured"}
+            : providersError
+              ? "Google sign-in unavailable"
+              : "Google sign-in is not configured"}
       </Button>
 
       <p className="mt-7 text-sm text-muted">

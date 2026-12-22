@@ -325,7 +325,7 @@ export function HeroCarousel() {
                   type="button"
                   onClick={toggleAutoplay}
                   aria-label={shouldAutoplay ? "Pause slideshow" : "Play slideshow"}
-                  className="ml-1 inline-grid size-10 place-items-center rounded-full bg-cream text-ink transition-colors duration-200 hover:bg-white"
+                  className="ml-1 inline-grid size-10 place-items-center rounded-full bg-cream text-night transition-colors duration-200 hover:bg-white"
                 >
                   {shouldAutoplay ? (
                     <Pause className="size-3.5 fill-current" aria-hidden="true" />

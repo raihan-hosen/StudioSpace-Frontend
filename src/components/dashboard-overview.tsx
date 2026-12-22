@@ -293,7 +293,7 @@ export function DashboardOverview() {
                     <span className="flex items-start justify-between">
                       <span
                         aria-hidden="true"
-                        className="inline-grid size-10 place-items-center rounded-full border border-line text-ink transition-colors duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-cream"
+                        className="inline-grid size-10 place-items-center rounded-full border border-line text-ink transition-colors duration-300 group-hover:border-ink group-hover:bg-ink group-hover:text-on-ink"
                       >
                         <action.icon className="size-4" />
                       </span>
