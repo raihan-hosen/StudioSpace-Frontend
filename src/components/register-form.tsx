@@ -1,14 +1,39 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { AuthShell } from "@/components/auth-shell";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError } from "@/lib/api";
 import { fetchAuthProviders, googleSignInUrl } from "@/lib/auth-api";
 import { describeAuthError, fieldErrorsFromIssues, googleErrorMessage, type FieldErrors } from "@/lib/auth-errors";
 import { registerSchema } from "@studiospace/shared";
+
+function AuthLoading() {
+  return (
+    <div className="container-page py-10 sm:py-14 lg:py-20">
+      <div
+        className="mx-auto grid max-w-md gap-5 rounded-lg border border-line bg-paper p-8 shadow-card"
+        role="status"
+        aria-live="polite"
+      >
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-10 w-64" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <Skeleton className="h-11 w-full" />
+        <span className="sr-only">Checking your session…</span>
+      </div>
+    </div>
+  );
+}
 
 export function RegisterForm({ redirect, initialError }: { redirect: string; initialError?: string }) {
   const { status, register } = useAuth();
@@ -67,146 +92,166 @@ export function RegisterForm({ redirect, initialError }: { redirect: string; ini
   }
 
   if (status === "loading") {
-    return (
-      <main className="auth-shell">
-        <div className="auth-card" role="status" aria-live="polite">
-          <span className="spinner" aria-hidden="true" />
-          <p className="auth-muted">Checking your session…</p>
-        </div>
-      </main>
-    );
+    return <AuthLoading />;
   }
 
   return (
-    <main className="auth-shell">
-      <div className="auth-card">
-        <p className="auth-eyebrow">Join StudioSpace</p>
-        <h1 className="auth-title">Create your account</h1>
-        <p className="auth-muted">Set up your profile to book spaces and list your own studio.</p>
+    <AuthShell
+      eyebrow="Join StudioSpace"
+      title={
+        <>
+          Create your <em className="italic">account.</em>
+        </>
+      }
+      description="Set up your profile to book spaces and list your own studio."
+    >
+      {formError ? (
+        <p
+          role="alert"
+          className="mb-5 rounded-md border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm leading-relaxed text-danger"
+        >
+          {formError}
+        </p>
+      ) : null}
 
-        {formError ? (
-          <p className="auth-alert" role="alert">
-            {formError}
-          </p>
-        ) : null}
-
-        <form className="auth-form" onSubmit={(event) => void handleSubmit(event)} noValidate>
-          <label className="field">
-            <span className="field__label">Name</span>
-            <input
-              className="field__input"
-              type="text"
-              name="name"
-              autoComplete="name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={fieldErrors.name ? "register-name-error" : undefined}
-              placeholder="Ada Lovelace"
-            />
-            {fieldErrors.name ? (
-              <span className="field__error" id="register-name-error">
-                {fieldErrors.name}
-              </span>
-            ) : null}
+      <form className="flex flex-col gap-5" onSubmit={(event) => void handleSubmit(event)} noValidate>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="register-name" className="text-sm font-semibold text-ink">
+            Name
           </label>
-
-          <label className="field">
-            <span className="field__label">Email</span>
-            <input
-              className="field__input"
-              type="email"
-              name="email"
-              autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
-              placeholder="you@example.com"
-            />
-            {fieldErrors.email ? (
-              <span className="field__error" id="register-email-error">
-                {fieldErrors.email}
-              </span>
-            ) : null}
-          </label>
-
-          <label className="field">
-            <span className="field__label">
-              Photo URL <span className="field__optional">(optional)</span>
-            </span>
-            <input
-              className="field__input"
-              type="url"
-              name="photoUrl"
-              autoComplete="photo"
-              value={photoUrl}
-              onChange={(event) => setPhotoUrl(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.photoUrl)}
-              aria-describedby={fieldErrors.photoUrl ? "register-photo-error" : undefined}
-              placeholder="https://example.com/avatar.jpg"
-            />
-            {fieldErrors.photoUrl ? (
-              <span className="field__error" id="register-photo-error">
-                {fieldErrors.photoUrl}
-              </span>
-            ) : null}
-          </label>
-
-          <label className="field">
-            <span className="field__label">Password</span>
-            <input
-              className="field__input"
-              type="password"
-              name="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={fieldErrors.password ? "register-password-error" : "register-password-hint"}
-              placeholder="At least 6 characters"
-            />
-            {fieldErrors.password ? (
-              <span className="field__error" id="register-password-error">
-                {fieldErrors.password}
-              </span>
-            ) : (
-              <span className="field__hint" id="register-password-hint">
-                At least 6 characters, including one uppercase and one lowercase letter.
-              </span>
-            )}
-          </label>
-
-          <button className="btn btn--primary" type="submit" disabled={submitting}>
-            {submitting ? "Creating account…" : "Create account"}
-          </button>
-        </form>
-
-        <div className="auth-divider">
-          <span>or</span>
+          <Input
+            id="register-name"
+            type="text"
+            name="name"
+            autoComplete="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.name)}
+            aria-describedby={fieldErrors.name ? "register-name-error" : undefined}
+            placeholder="Ada Lovelace"
+          />
+          {fieldErrors.name ? (
+            <p className="text-xs text-danger" id="register-name-error">
+              {fieldErrors.name}
+            </p>
+          ) : null}
         </div>
 
-        <button
-          className="btn btn--google"
-          type="button"
-          disabled={googleEnabled !== true || submitting}
-          onClick={() => window.location.assign(googleSignInUrl(redirect))}
-        >
-          <span aria-hidden="true" className="google-mark">
-            G
-          </span>
-          {googleEnabled === null
-            ? "Checking Google sign-in…"
-            : googleEnabled
-              ? "Sign up with Google"
-              : "Google sign-in is not configured"}
-        </button>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="register-email" className="text-sm font-semibold text-ink">
+            Email
+          </label>
+          <Input
+            id="register-email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.email)}
+            aria-describedby={fieldErrors.email ? "register-email-error" : undefined}
+            placeholder="you@example.com"
+          />
+          {fieldErrors.email ? (
+            <p className="text-xs text-danger" id="register-email-error">
+              {fieldErrors.email}
+            </p>
+          ) : null}
+        </div>
 
-        <p className="auth-switch">
-          Already have an account?{" "}
-          <Link href={`/login?redirect=${encodeURIComponent(redirect)}`}>Sign in</Link>
-        </p>
+        <div className="flex flex-col gap-2">
+          <label htmlFor="register-photo" className="text-sm font-semibold text-ink">
+            Photo URL <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <Input
+            id="register-photo"
+            type="url"
+            name="photoUrl"
+            autoComplete="photo"
+            value={photoUrl}
+            onChange={(event) => setPhotoUrl(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.photoUrl)}
+            aria-describedby={fieldErrors.photoUrl ? "register-photo-error" : undefined}
+            placeholder="https://example.com/avatar.jpg"
+          />
+          {fieldErrors.photoUrl ? (
+            <p className="text-xs text-danger" id="register-photo-error">
+              {fieldErrors.photoUrl}
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <label htmlFor="register-password" className="text-sm font-semibold text-ink">
+            Password
+          </label>
+          <Input
+            id="register-password"
+            type="password"
+            name="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            aria-invalid={Boolean(fieldErrors.password)}
+            aria-describedby={fieldErrors.password ? "register-password-error" : "register-password-hint"}
+            placeholder="At least 6 characters"
+          />
+          {fieldErrors.password ? (
+            <p className="text-xs text-danger" id="register-password-error">
+              {fieldErrors.password}
+            </p>
+          ) : (
+            <p className="text-xs leading-relaxed text-muted" id="register-password-hint">
+              At least 6 characters, including one uppercase and one lowercase letter.
+            </p>
+          )}
+        </div>
+
+        <Button className="mt-1 w-full" size="lg" type="submit" disabled={submitting}>
+          {submitting ? (
+            <>
+              <LoaderCircle className="animate-spin" aria-hidden="true" />
+              Creating account…
+            </>
+          ) : (
+            "Create account"
+          )}
+        </Button>
+      </form>
+
+      <div className="my-6 flex items-center gap-4" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        <span className="eyebrow text-muted">or</span>
+        <span className="h-px flex-1 bg-line" />
       </div>
-    </main>
+
+      <Button
+        variant="google"
+        size="lg"
+        className="w-full"
+        type="button"
+        disabled={googleEnabled !== true || submitting}
+        onClick={() => window.location.assign(googleSignInUrl(redirect))}
+      >
+        <span aria-hidden="true" className="font-display text-base leading-none">
+          G
+        </span>
+        {googleEnabled === null
+          ? "Checking Google sign-in…"
+          : googleEnabled
+            ? "Sign up with Google"
+            : "Google sign-in is not configured"}
+      </Button>
+
+      <p className="mt-7 text-sm text-muted">
+        Already have an account?{" "}
+        <Link
+          href={`/login?redirect=${encodeURIComponent(redirect)}`}
+          className="font-semibold text-ink underline-offset-4 hover:underline"
+        >
+          Sign in
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

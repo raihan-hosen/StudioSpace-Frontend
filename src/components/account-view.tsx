@@ -1,10 +1,14 @@
 "use client";
 
+import { ArrowUpRight, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { UserAvatar } from "@/components/user-avatar";
+import { Button } from "@/components/ui/button";
+import { accountMenu } from "@/lib/account-menu";
 
 /** Rendered only inside <RequireAuth>, so `user` is guaranteed non-null here. */
 export function AccountView() {
@@ -27,77 +31,112 @@ export function AccountView() {
     }
   }
 
-  const initials = user.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
+  const memberSince = new Date(user.createdAt).toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
-    <>
-      <header className="site-header">
-        <div className="container site-header__inner">
-          <Link className="brand" href="/">
-            studiospace
-          </Link>
-          <nav className="nav" aria-label="Primary">
-            <Link href="/">Browse studios</Link>
-            <Link href="/account">My account</Link>
-          </nav>
-        </div>
-      </header>
+    <div className="container-page py-12 lg:py-20">
+      <p className="eyebrow flex items-center gap-3 text-muted">
+        <span aria-hidden="true" className="h-px w-6 bg-current opacity-60" />
+        My account
+      </p>
+      <h1 className="mt-5 font-display text-title font-normal text-ink sm:text-display">
+        Welcome, <em className="italic">{user.name}.</em>
+      </h1>
+      <p className="mt-4 max-w-xl text-lead text-muted">
+        Your StudioSpace profile. This page is only rendered for signed-in members — reloading keeps
+        you here because the session is restored from the server before anything is shown.
+      </p>
 
-      <main className="auth-shell">
-        <section className="auth-card auth-card--wide">
-          <p className="auth-eyebrow">Private area</p>
-          <h1 className="auth-title">Welcome, {user.name}</h1>
-          <p className="auth-muted">
-            This page is only rendered for signed-in members. Reloading it keeps you here because the
-            session is restored from the server before anything is shown.
-          </p>
-
-          <div className="account-profile">
-            {user.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- user-provided remote URL; no Next image host allowlist needed
-              <img className="account-avatar" src={user.avatarUrl} alt="" width={64} height={64} />
-            ) : (
-              <span className="account-avatar account-avatar--initials" aria-hidden="true">
-                {initials || "SS"}
-              </span>
-            )}
-            <dl className="account-details">
+      <div className="mt-10 grid gap-6 lg:grid-cols-12">
+        {/* Profile */}
+        <section
+          aria-labelledby="profile-heading"
+          className="rounded-lg border border-line bg-paper p-6 shadow-card sm:p-8 lg:col-span-7"
+        >
+          <h2 id="profile-heading" className="eyebrow text-muted">
+            Profile
+          </h2>
+          <div className="mt-6 flex flex-col gap-6 sm:flex-row sm:items-center">
+            <UserAvatar
+              name={user.name}
+              src={user.avatarUrl}
+              className="size-20 border border-line bg-accent-soft text-3xl sm:size-24 sm:text-4xl"
+            />
+            <dl className="grid flex-1 gap-x-8 gap-y-4 sm:grid-cols-2">
               <div>
-                <dt>Name</dt>
-                <dd>{user.name}</dd>
+                <dt className="eyebrow text-muted">Name</dt>
+                <dd className="mt-2 break-words text-base font-semibold text-ink">{user.name}</dd>
               </div>
               <div>
-                <dt>Email</dt>
-                <dd>{user.email}</dd>
+                <dt className="eyebrow text-muted">Email</dt>
+                <dd className="mt-2 break-all text-base text-ink-soft">{user.email}</dd>
               </div>
-              <div>
-                <dt>Member since</dt>
-                <dd>{new Date(user.createdAt).toLocaleDateString()}</dd>
+              <div className="sm:col-span-2">
+                <dt className="eyebrow text-muted">Member since</dt>
+                <dd className="mt-2 text-base text-ink-soft">{memberSince}</dd>
               </div>
             </dl>
           </div>
 
           {error ? (
-            <p className="auth-alert" role="alert">
+            <p
+              role="alert"
+              className="mt-6 rounded-md border border-danger/25 bg-danger/[0.06] px-4 py-3 text-sm text-danger"
+            >
               {error}
             </p>
           ) : null}
 
-          <div className="account-actions">
-            <Link className="btn btn--ghost" href="/">
-              Browse studios
-            </Link>
-            <button className="btn btn--primary" type="button" disabled={pending} onClick={() => void handleLogout()}>
+          <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6">
+            <Button asChild>
+              <Link href="/studios">
+                Explore studios
+                <ArrowUpRight aria-hidden="true" />
+              </Link>
+            </Button>
+            <Button variant="outline" type="button" disabled={pending} onClick={() => void handleLogout()}>
+              <LogOut aria-hidden="true" />
               {pending ? "Signing out…" : "Sign out"}
-            </button>
+            </Button>
           </div>
         </section>
-      </main>
-    </>
+
+        {/* Quick links */}
+        <nav
+          aria-labelledby="account-links-heading"
+          className="rounded-lg border border-line bg-paper p-6 shadow-card sm:p-8 lg:col-span-5"
+        >
+          <h2 id="account-links-heading" className="eyebrow text-muted">
+            Your workspace
+          </h2>
+          <ul className="mt-4 flex flex-col">
+            {[
+              { label: "Account overview", href: "/account", icon: UserRound },
+              ...accountMenu,
+            ].map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="group flex items-center justify-between gap-4 border-b border-line py-4 last:border-b-0"
+                >
+                  <span className="flex items-center gap-3 text-[0.9375rem] font-medium text-ink">
+                    <item.icon className="size-4 text-muted" aria-hidden="true" />
+                    {item.label}
+                  </span>
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="size-4 text-muted transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
+                  />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </div>
   );
 }

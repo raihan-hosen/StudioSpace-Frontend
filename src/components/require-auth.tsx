@@ -1,9 +1,12 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth-provider";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Client-side guard for private pages.
@@ -31,39 +34,52 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 
   if (status === "loading") {
     return (
-      <main className="auth-shell">
-        <div className="auth-card" role="status" aria-live="polite">
-          <span className="spinner" aria-hidden="true" />
-          <p className="auth-muted">Checking your session…</p>
+      <div className="container-page py-12 lg:py-20" role="status" aria-live="polite">
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-3 w-28" />
+          <Skeleton className="h-12 w-full max-w-xl sm:h-16" />
+          <Skeleton className="h-4 w-full max-w-md" />
         </div>
-      </main>
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          <Skeleton className="h-44 rounded-lg" />
+          <Skeleton className="h-44 rounded-lg" />
+          <Skeleton className="h-44 rounded-lg" />
+        </div>
+        <span className="sr-only">Checking your session…</span>
+      </div>
     );
   }
 
   if (status === "unauthenticated") {
     if (error) {
       return (
-        <main className="auth-shell">
-          <div className="auth-card" role="alert">
-            <h1 className="auth-title">We couldn&apos;t verify your session</h1>
-            <p className="auth-error">{error}</p>
-            <button className="btn btn--primary" type="button" onClick={() => void refresh()}>
-              Try again
-            </button>
-            <p className="auth-muted">
-              <a href="/login">Go to sign in</a>
-            </p>
+        <div className="container-page py-12 lg:py-20">
+          <div
+            role="alert"
+            className="mx-auto flex max-w-lg flex-col items-start gap-4 rounded-lg border border-line bg-paper p-8 shadow-card"
+          >
+            <p className="eyebrow text-danger">Connection problem</p>
+            <h1 className="font-display text-title text-ink">We couldn&apos;t verify your session</h1>
+            <p className="text-sm leading-relaxed text-muted">{error}</p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Button type="button" onClick={() => void refresh()}>
+                Try again
+              </Button>
+              <Button asChild variant="ghost">
+                <a href="/login">Go to sign in</a>
+              </Button>
+            </div>
           </div>
-        </main>
+        </div>
       );
     }
     return (
-      <main className="auth-shell">
-        <div className="auth-card" role="status" aria-live="polite">
-          <span className="spinner" aria-hidden="true" />
-          <p className="auth-muted">Redirecting to sign in…</p>
-        </div>
-      </main>
+      <div className="container-page py-12 lg:py-20" role="status" aria-live="polite">
+        <p className="flex items-center gap-2 text-sm text-muted">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          Redirecting to sign in…
+        </p>
+      </div>
     );
   }
 
