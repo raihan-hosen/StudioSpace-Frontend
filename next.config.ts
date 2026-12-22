@@ -11,8 +11,22 @@ const turbopackRoot = existsSync(path.join(__dirname, "..", "node_modules", "nex
   ? path.join(__dirname, "..")
   : __dirname;
 
+/**
+ * Same-origin API proxy.
+ *
+ * The frontend and API are deployed to different `*.vercel.app` sites, which
+ * are separate sites for cookie purposes. Proxying `/api/*` through Next keeps
+ * the Better Auth session cookie first-party, so it is actually sent back on
+ * subsequent requests. `API_PROXY_TARGET` is server-only (never NEXT_PUBLIC).
+ */
+const apiProxyTarget = process.env.API_PROXY_TARGET?.trim().replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  async rewrites() {
+    if (!apiProxyTarget) return [];
+    return [{ source: "/api/:path*", destination: `${apiProxyTarget}/api/:path*` }];
+  },
   images: {
     // Art direction images are pre-cropped, sized JPEGs served from /public/images.
     // Skipping the optimizer keeps local/offline and serverless deploys free of a
