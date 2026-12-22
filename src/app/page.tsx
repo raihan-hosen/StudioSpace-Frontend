@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { SiteNav } from "@/components/site-nav";
+
 const studios = [
   {
     name: "Northlight Loft",
@@ -41,11 +43,7 @@ export default function HomePage() {
           <Link className="brand" href="/">
             studiospace
           </Link>
-          <nav className="nav" aria-label="Primary">
-            <a href="#studios">Studios</a>
-            <a href="#studios">How it works</a>
-            <a href="#studios">List your space</a>
-          </nav>
+          <SiteNav />
         </div>
       </header>
 

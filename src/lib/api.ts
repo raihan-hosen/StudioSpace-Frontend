@@ -78,14 +78,29 @@ export class ApiRequestError extends Error {
 }
 
 /**
- * Perform a GET against the API and unwrap the standard envelope
- * (`{ data, meta }` / `{ error, meta }` — see `docs/API.md`).
+ * Perform a request against the API, sending cookies (the HTTPOnly session
+ * cookie) and unwrapping the standard envelope (`{ data, meta }` /
+ * `{ error, meta }` — see `docs/API.md`).
+ *
+ * `credentials: "include"` is always set so cross-origin dev (client :3000 →
+ * API :4000) and cross-site production deployments both forward the session
+ * cookie. The client never reads or stores the cookie/token itself.
  *
  * Non-2xx responses throw {@link ApiRequestError} with the server's error
  * code, so route components only handle the success path.
  */
-export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(apiUrl(path), { cache: "no-store", ...init });
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body !== undefined && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const response = await fetch(apiUrl(path), {
+    cache: "no-store",
+    credentials: "include",
+    ...init,
+    headers,
+  });
 
   let body: ApiResponse<T>;
   try {
@@ -110,6 +125,20 @@ export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
 
   // Neither shape: response is not from this API.
   throw new ApiRequestError(`Unexpected response from ${path}`, { status: response.status });
+}
+
+/** Perform a GET against the API and unwrap the standard envelope. */
+export async function apiGet<T>(path: string, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, { ...init, method: "GET" });
+}
+
+/** Perform a JSON POST against the API and unwrap the standard envelope. */
+export async function apiPost<T>(path: string, body?: unknown, init?: RequestInit): Promise<T> {
+  return apiRequest<T>(path, {
+    ...init,
+    method: "POST",
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
 }
 
 /** Fetch the API health status (no caching — used for live status only). */

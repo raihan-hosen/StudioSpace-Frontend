@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ApiRequestError, apiGet, apiUrl, fetchHealth, imageUrl, resolveApiBaseUrl } from "./api";
+import { ApiRequestError, apiGet, apiPost, apiUrl, fetchHealth, imageUrl, resolveApiBaseUrl } from "./api";
 
 test("resolveApiBaseUrl falls back to same-origin /api when unset", () => {
   assert.equal(resolveApiBaseUrl(undefined), "/api");
@@ -31,12 +31,12 @@ test("imageUrl passes absolute URLs through and prefixes stored paths", () => {
 
 /** Replace `fetch` for the duration of `fn`, always restoring the original. */
 async function withMockedFetch(
-  handler: (input: RequestInfo | URL) => Response | Promise<Response>,
+  handler: (input: RequestInfo | URL, init?: RequestInit) => Response | Promise<Response>,
   fn: () => Promise<void>,
 ): Promise<void> {
   const original = globalThis.fetch;
-  globalThis.fetch = (async (input: RequestInfo | URL) =>
-    handler(input)) as typeof globalThis.fetch;
+  globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+    handler(input, init)) as typeof globalThis.fetch;
   try {
     await fn();
   } finally {
@@ -106,6 +106,42 @@ test("apiGet surfaces a non-JSON body as an HTTP failure, not a crash", async ()
           return true;
         },
       );
+    },
+  );
+});
+
+test("apiPost sends credentials and a JSON body without touching storage", async () => {
+  let seen: RequestInit | undefined;
+  await withMockedFetch(
+    (_input, init) => {
+      seen = init;
+      return jsonResponse(200, { data: { user: { id: "u1" } }, meta: { requestId: "req-4" } });
+    },
+    async () => {
+      const data = await apiPost<{ user: { id: string } }>("/auth/login", {
+        email: "ada@example.com",
+        password: "Passw0rd",
+      });
+      assert.equal(data.user.id, "u1");
+    },
+  );
+  assert.equal(seen?.method, "POST");
+  assert.equal(seen?.credentials, "include");
+  assert.equal(new Headers(seen?.headers).get("content-type"), "application/json");
+  assert.equal(seen?.body, JSON.stringify({ email: "ada@example.com", password: "Passw0rd" }));
+});
+
+test("fetchMe helper maps a 401 to null (no client-side token check)", async () => {
+  const { fetchMe } = await import("./auth-api");
+  await withMockedFetch(
+    () =>
+      jsonResponse(401, {
+        error: { code: "UNAUTHORIZED", message: "Authentication required" },
+        meta: { requestId: "req-5" },
+      }),
+    async () => {
+      const user = await fetchMe();
+      assert.equal(user, null);
     },
   );
 });
