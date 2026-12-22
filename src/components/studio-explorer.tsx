@@ -1,10 +1,17 @@
 "use client";
 
-import { CalendarDays, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-import { StudioCard } from "@/components/studio-card";
+import { StudioListingCard } from "@/components/studio-listing-card";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -13,315 +20,420 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { fetchStudios, studioListQuery, type StudioFilters, type StudioListResult } from "@/lib/studio-api";
 import {
-  formatPreferredDate,
-  isStudioCategory,
-  parseVisitorCapacity,
-  studioCategories,
-  studioCities,
-  studios,
-  visitorCapacityOptions,
-  type Studio,
+  STUDIO_CATEGORIES,
+  STUDIO_CATEGORY_LABELS,
+  STUDIO_SORT_OPTIONS,
   type StudioCategory,
-} from "@/lib/site";
-import { STUDIO_CATEGORY_LABELS } from "@/shared";
-
-type CategoryFilter = StudioCategory | "all";
-type CityFilter = string; // "all" or "City, ST"
-type SortOption = "featured" | "price-asc" | "price-desc" | "size-desc";
+  type StudioSortOption,
+} from "@/shared";
 
 const ALL = "all";
-const ANY_CAPACITY = 0;
+const ANY_CAPACITY = "any";
+const DEFAULT_SORT: StudioSortOption = "newest";
 
-const sortOptions: { value: SortOption; label: string }[] = [
-  { value: "featured", label: "Curator's pick" },
-  { value: "price-asc", label: "Rate: low to high" },
-  { value: "price-desc", label: "Rate: high to low" },
-  { value: "size-desc", label: "Largest first" },
+const SORT_LABELS: Record<StudioSortOption, string> = {
+  newest: "Newest first",
+  "rate-asc": "Hourly rate: low to high",
+  "rate-desc": "Hourly rate: high to low",
+  rating: "Top rated",
+};
+
+const CAPACITY_OPTIONS = [
+  { value: ANY_CAPACITY, label: "Any capacity" },
+  { value: "5", label: "5+ visitors" },
+  { value: "10", label: "10+ visitors" },
+  { value: "20", label: "20+ visitors" },
+  { value: "40", label: "40+ visitors" },
 ];
 
 interface StudioExplorerProps {
-  /** Validated from `?category=` on the server. */
-  initialCategory?: CategoryFilter;
-  /** Seeded from `?q=` on the server. */
-  initialQuery?: string;
-  /** Validated from `?capacity=` on the server (0 means any capacity). */
-  initialCapacity?: number;
-  /** Validated `YYYY-MM-DD` planning date from `?date=` on the server. */
-  initialDate?: string;
+  /** Parsed once from the URL by the server component. */
+  initialFilters?: StudioFilters;
 }
 
-function matchesQuery(studio: Studio, query: string): boolean {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return true;
-  const haystack = [
-    studio.name,
-    studio.category,
-    studio.city,
-    studio.region,
-    studio.neighborhood,
-    studio.highlight,
-    studio.description,
-    ...studio.amenities,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return needle
-    .split(/\s+/)
-    .every((term) => haystack.includes(term));
-}
-
-function sortStudios(list: Studio[], sort: SortOption): Studio[] {
-  if (sort === "featured") return list;
-  const sorted = [...list];
-  switch (sort) {
-    case "price-asc":
-      sorted.sort((a, b) => a.price - b.price);
-      break;
-    case "price-desc":
-      sorted.sort((a, b) => b.price - a.price);
-      break;
-    case "size-desc":
-      sorted.sort((a, b) => b.sqft - a.sqft);
-      break;
-  }
-  return sorted;
+function SkeletonGrid() {
+  return (
+    <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+      {Array.from({ length: 6 }, (_, index) => (
+        <div key={index} className="overflow-hidden rounded-lg border border-line bg-paper">
+          <Skeleton className="aspect-[4/3] w-full rounded-none" />
+          <div className="flex flex-col gap-3 p-5">
+            <Skeleton className="h-6 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 /**
- * Client-side filter over the seeded studio list: free-text search plus
- * discipline, city, visitor capacity and sort controls. State lives in the URL
- * seed (`?category=`, `?q=`, `?capacity=`, `?date=`) only on first render; the
- * controls then respond instantly without a round trip. The result count is
- * announced politely.
- *
- * `date` is planning context only: it is displayed with a clear note and never
- * filters by, or claims, live availability.
+ * Explore browser: every filter is sent to `GET /api/studios`, so the API does
+ * the filtering/sorting/pagination. Filter state is mirrored into the URL, so a
+ * filtered view survives refresh and can be shared.
  */
-export function StudioExplorer({
-  initialCategory = ALL,
-  initialQuery = "",
-  initialCapacity = ANY_CAPACITY,
-  initialDate = "",
-}: StudioExplorerProps) {
-  const id = useId();
-  const [query, setQuery] = useState(initialQuery);
-  const [category, setCategory] = useState<CategoryFilter>(
-    isStudioCategory(initialCategory) ? initialCategory : ALL,
-  );
-  const [city, setCity] = useState<CityFilter>(ALL);
-  const [capacity, setCapacity] = useState(parseVisitorCapacity(initialCapacity));
-  const [sort, setSort] = useState<SortOption>("featured");
-  const [date, setDate] = useState(initialDate);
+export function StudioExplorer({ initialFilters = {} }: StudioExplorerProps) {
+  const [filters, setFilters] = useState<StudioFilters>({
+    sort: DEFAULT_SORT,
+    ...initialFilters,
+  });
+  const [searchText, setSearchText] = useState(initialFilters.q ?? "");
+  const [locationText, setLocationText] = useState(initialFilters.location ?? "");
+  const [result, setResult] = useState<StudioListResult | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  // Last text values actually applied to the API filters (avoids a redundant
+  // request when the debounced text has not changed).
+  const appliedText = useRef({
+    q: initialFilters.q ?? "",
+    location: initialFilters.location ?? "",
+  });
 
-  const results = useMemo(() => {
-    const filtered = studios.filter(
-      (studio) =>
-        (category === ALL || studio.category === category) &&
-        (city === ALL || `${studio.city}, ${studio.region}` === city) &&
-        studio.capacity >= capacity &&
-        matchesQuery(studio, query),
-    );
-    return sortStudios(filtered, sort);
-  }, [capacity, category, city, query, sort]);
+  // Debounce the two free-text fields, then push them into the API filters.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const nextQ = searchText.trim();
+      const nextLocation = locationText.trim();
+      if (appliedText.current.q === nextQ && appliedText.current.location === nextLocation) {
+        return;
+      }
+      appliedText.current = { q: nextQ, location: nextLocation };
+      setLoading(true);
+      setResult(null);
+      setFilters((prev) => ({
+        ...prev,
+        q: nextQ || undefined,
+        location: nextLocation || undefined,
+        page: 1,
+      }));
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchText, locationText]);
 
-  const hasActiveFilters =
-    query.trim() !== "" ||
-    category !== ALL ||
-    city !== ALL ||
-    capacity !== ANY_CAPACITY ||
-    sort !== "featured" ||
-    date !== "";
+  // Keep the address bar shareable without triggering a server navigation.
+  useEffect(() => {
+    const query = studioListQuery(filters).toString();
+    window.history.replaceState(null, "", `/studios${query ? `?${query}` : ""}`);
+  }, [filters]);
 
-  function resetFilters(): void {
-    setQuery("");
-    setCategory(ALL);
-    setCity(ALL);
-    setCapacity(ANY_CAPACITY);
-    setSort("featured");
-    setDate("");
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchStudios(filters, controller.signal)
+      .then((next) => {
+        if (controller.signal.aborted) return;
+        setResult((previous) =>
+          (filters.page ?? 1) > 1 && previous
+            ? { ...next, studios: [...previous.studios, ...next.studios] }
+            : next,
+        );
+        setError(null);
+      })
+      .catch((caught: unknown) => {
+        if (controller.signal.aborted) return;
+        setError(caught instanceof Error ? caught.message : "Could not load studios.");
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [filters, retryKey]);
+
+  function applyPatch(patch: Partial<StudioFilters>): void {
+    setLoading(true);
+    setResult(null);
+    setFilters((prev) => ({ ...prev, ...patch, page: 1 }));
   }
 
-  return (
-    <div>
-      {/* Filter bar */}
-      <div className="rounded-lg border border-line bg-paper p-4 shadow-card sm:p-5">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
-          <div className="sm:col-span-2 lg:col-span-3">
-            <label htmlFor={`${id}-search`} className="eyebrow text-muted">
-              Search
-            </label>
-            <div className="relative mt-2.5">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted"
-              />
-              <Input
-                id={`${id}-search`}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Name, city, feature…"
-                className="pl-10"
-                autoComplete="off"
-              />
-            </div>
-          </div>
+  function clearAll(): void {
+    appliedText.current = { q: "", location: "" };
+    setSearchText("");
+    setLocationText("");
+    setLoading(true);
+    setResult(null);
+    setFilters({ sort: DEFAULT_SORT });
+  }
 
-          <div className="lg:col-span-3">
-            <span id={`${id}-category-label`} className="eyebrow text-muted">
-              Discipline
-            </span>
-            <Select
-              value={category}
-              onValueChange={(value) => setCategory(isStudioCategory(value) ? value : ALL)}
-            >
-              <SelectTrigger aria-labelledby={`${id}-category-label`} className="mt-2.5">
-                <SelectValue placeholder="All disciplines" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All disciplines</SelectItem>
-                {studioCategories.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {STUDIO_CATEGORY_LABELS[option]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+  function loadMore(): void {
+    setLoading(true);
+    setFilters((prev) => ({ ...prev, page: (prev.page ?? 1) + 1 }));
+  }
 
-          <div className="lg:col-span-2">
-            <span id={`${id}-city-label`} className="eyebrow text-muted">
-              City
-            </span>
-            <Select value={city} onValueChange={setCity}>
-              <SelectTrigger aria-labelledby={`${id}-city-label`} className="mt-2.5">
-                <SelectValue placeholder="Everywhere" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>Everywhere</SelectItem>
-                {studioCities.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {option}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+  function retry(): void {
+    setLoading(true);
+    setError(null);
+    setRetryKey((key) => key + 1);
+  }
 
-          <div className="lg:col-span-2">
-            <span id={`${id}-capacity-label`} className="eyebrow text-muted">
-              Visitors
-            </span>
-            <Select
-              value={String(capacity)}
-              onValueChange={(value) => setCapacity(parseVisitorCapacity(value))}
-            >
-              <SelectTrigger aria-labelledby={`${id}-capacity-label`} className="mt-2.5">
-                <SelectValue placeholder="Any capacity" />
-              </SelectTrigger>
-              <SelectContent>
-                {visitorCapacityOptions.map((option) => (
-                  <SelectItem key={option.value} value={String(option.value)}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+  const activeFilterCount = [
+    Boolean(filters.q),
+    Boolean(filters.category),
+    Boolean(filters.location),
+    filters.minRate !== undefined,
+    filters.maxRate !== undefined,
+    filters.minCapacity !== undefined,
+    (filters.sort ?? DEFAULT_SORT) !== DEFAULT_SORT,
+  ].filter(Boolean).length;
 
-          <div className="lg:col-span-2">
-            <span id={`${id}-sort-label`} className="eyebrow text-muted">
-              Sort
-            </span>
-            <Select value={sort} onValueChange={(value) => setSort(value as SortOption)}>
-              <SelectTrigger aria-labelledby={`${id}-sort-label`} className="mt-2.5">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {sortOptions.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
-
-      {/* Result summary */}
-      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-        <p role="status" aria-live="polite" className="text-sm text-muted">
-          <SlidersHorizontal className="mr-2 inline size-3.5 -translate-y-px" aria-hidden="true" />
-          Showing <span className="font-semibold text-ink">{results.length}</span> of {studios.length}{" "}
-          {studios.length === 1 ? "space" : "spaces"}
-          {category !== ALL ? (
-            <>
-              {" "}
-              in <span className="font-semibold text-ink">{category}</span>
-            </>
-          ) : null}
-          {city !== ALL ? (
-            <>
-              {" "}
-              near <span className="font-semibold text-ink">{city}</span>
-            </>
-          ) : null}
-          {capacity !== ANY_CAPACITY ? (
-            <>
-              {" "}
-              for <span className="font-semibold text-ink">{capacity}+ visitors</span>
-            </>
-          ) : null}
-        </p>
-        {hasActiveFilters ? (
-          <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="-mr-2">
-            <RotateCcw aria-hidden="true" />
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
-
-      {date ? (
-        <p className="mt-4 flex items-start gap-2.5 rounded-md border border-line bg-paper px-4 py-3 text-sm leading-relaxed text-muted">
-          <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            Preferred date: <span className="font-semibold text-ink">{formatPreferredDate(date)}</span>.
-            This is for planning only — availability isn&apos;t live yet, so no date is held or
-            confirmed online.
-          </span>
-        </p>
-      ) : null}
-
-      {/* Results */}
-      {results.length > 0 ? (
-        <div className="mt-10 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
-          {results.map((studio) => (
-            <StudioCard key={studio.slug} studio={studio} href={`/studios#studio-${studio.slug}`} />
-          ))}
-        </div>
-      ) : (
-        <div className="mt-10 flex flex-col items-center rounded-lg border border-dashed border-line-strong px-6 py-16 text-center sm:py-20">
-          <span
+  const filtersForm = (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="studio-search" className="eyebrow text-muted">
+          Search
+        </label>
+        <div className="relative">
+          <Search
             aria-hidden="true"
-            className="inline-grid size-12 place-items-center rounded-full border border-line bg-paper text-muted"
-          >
-            <Search className="size-5" />
-          </span>
-          <h2 className="mt-5 font-display text-3xl leading-none tracking-[-0.02em] text-ink">
-            Nothing in the collection matches — yet.
-          </h2>
-          <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-muted">
-            Try a broader city, a smaller visitor count or a different discipline, or clear the
-            search text to see the full demo collection again.
-          </p>
-          <Button type="button" variant="outline" className="mt-7" onClick={resetFilters}>
-            <RotateCcw aria-hidden="true" />
-            Reset all filters
-          </Button>
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted"
+          />
+          <Input
+            id="studio-search"
+            type="search"
+            value={searchText}
+            onChange={(event) => setSearchText(event.target.value)}
+            placeholder="Name, city, feature…"
+            className="pl-10"
+            autoComplete="off"
+          />
         </div>
-      )}
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="eyebrow text-muted">Discipline</span>
+        <Select
+          value={filters.category || ALL}
+          onValueChange={(value) =>
+            applyPatch({ category: value === ALL ? undefined : (value as StudioCategory) })
+          }
+        >
+          <SelectTrigger aria-label="Discipline">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL}>All disciplines</SelectItem>
+            {STUDIO_CATEGORIES.map((option) => (
+              <SelectItem key={option} value={option}>
+                {STUDIO_CATEGORY_LABELS[option]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor="studio-location" className="eyebrow text-muted">
+          Location
+        </label>
+        <Input
+          id="studio-location"
+          value={locationText}
+          onChange={(event) => setLocationText(event.target.value)}
+          placeholder="City or country"
+          autoComplete="off"
+        />
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="eyebrow text-muted">Hourly rate</legend>
+        <div className="grid grid-cols-2 gap-3">
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={filters.minRate ?? ""}
+            onChange={(event) =>
+              applyPatch({ minRate: event.target.value === "" ? undefined : event.target.value })
+            }
+            placeholder="Min $"
+            aria-label="Minimum hourly rate"
+          />
+          <Input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            value={filters.maxRate ?? ""}
+            onChange={(event) =>
+              applyPatch({ maxRate: event.target.value === "" ? undefined : event.target.value })
+            }
+            placeholder="Max $"
+            aria-label="Maximum hourly rate"
+          />
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <span className="eyebrow text-muted">Capacity</span>
+        <Select
+          value={filters.minCapacity ?? ANY_CAPACITY}
+          onValueChange={(value) =>
+            applyPatch({ minCapacity: value === ANY_CAPACITY ? undefined : value })
+          }
+        >
+          <SelectTrigger aria-label="Minimum capacity">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CAPACITY_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <span className="eyebrow text-muted">Sort</span>
+        <Select
+          value={filters.sort ?? DEFAULT_SORT}
+          onValueChange={(value) => applyPatch({ sort: value as StudioSortOption })}
+        >
+          <SelectTrigger aria-label="Sort studios">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STUDIO_SORT_OPTIONS.map((option) => (
+              <SelectItem key={option} value={option}>
+                {SORT_LABELS[option]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <Button type="button" variant="outline" onClick={clearAll} disabled={activeFilterCount === 0}>
+        <RotateCcw aria-hidden="true" />
+        Clear all filters
+      </Button>
+    </div>
+  );
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-10">
+      <aside className="hidden lg:block" aria-label="Studio filters">
+        <div className="sticky top-24 rounded-lg border border-line bg-paper p-5 shadow-card">
+          <h2 className="mb-5 font-display text-2xl leading-none tracking-[-0.02em] text-ink">
+            Filters
+          </h2>
+          {filtersForm}
+        </div>
+      </aside>
+
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+          <p role="status" aria-live="polite" className="text-sm text-muted">
+            <SlidersHorizontal className="mr-2 inline size-3.5 -translate-y-px" aria-hidden="true" />
+            {loading && !result ? (
+              "Searching the collection…"
+            ) : (
+              <>
+                <span className="font-semibold text-ink">{result?.pagination.total ?? 0}</span>{" "}
+                {result?.pagination.total === 1 ? "space" : "spaces"} match
+              </>
+            )}
+          </p>
+
+          <div className="flex items-center gap-2">
+            <Dialog open={mobileFiltersOpen} onOpenChange={setMobileFiltersOpen}>
+              <DialogTrigger asChild>
+                <Button type="button" variant="outline" size="sm" className="lg:hidden">
+                  <SlidersHorizontal aria-hidden="true" />
+                  Filters
+                  {activeFilterCount > 0 ? (
+                    <span className="ml-1 rounded-pill bg-ink px-1.5 text-[0.625rem] text-cream">
+                      {activeFilterCount}
+                    </span>
+                  ) : null}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="inset-x-0 bottom-0 top-auto left-0 max-h-[85vh] max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-b-none rounded-t-xl p-6 data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom sm:max-w-none">
+                <DialogHeader>
+                  <DialogTitle>Filters</DialogTitle>
+                </DialogHeader>
+                {filtersForm}
+              </DialogContent>
+            </Dialog>
+
+            {activeFilterCount > 0 ? (
+              <Button type="button" variant="ghost" size="sm" onClick={clearAll}>
+                <RotateCcw aria-hidden="true" />
+                Clear
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {error ? (
+          <div
+            role="alert"
+            className="mt-8 flex flex-col items-start gap-4 rounded-lg border border-danger/25 bg-danger/[0.06] p-6"
+          >
+            <div>
+              <p className="font-semibold text-ink">Studios could not load</p>
+              <p className="mt-1 text-sm text-muted">{error}</p>
+            </div>
+            <Button type="button" variant="outline" onClick={retry}>
+              <RotateCcw aria-hidden="true" />
+              Try again
+            </Button>
+          </div>
+        ) : loading && !result ? (
+          <div className="mt-8">
+            <SkeletonGrid />
+          </div>
+        ) : result && result.studios.length === 0 ? (
+          <div className="mt-8 flex flex-col items-center rounded-lg border border-dashed border-line-strong px-6 py-16 text-center sm:py-20">
+            <span
+              aria-hidden="true"
+              className="inline-grid size-12 place-items-center rounded-full border border-line bg-paper text-muted"
+            >
+              <Search className="size-5" />
+            </span>
+            <h2 className="mt-5 font-display text-3xl leading-none tracking-[-0.02em] text-ink">
+              No studios match these filters
+            </h2>
+            <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-muted">
+              Try a broader location, a lower capacity or a different discipline.
+            </p>
+            <Button type="button" variant="outline" className="mt-7" onClick={clearAll}>
+              <RotateCcw aria-hidden="true" />
+              Clear all filters
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="mt-8 grid items-stretch gap-6 sm:grid-cols-2 xl:grid-cols-3">
+              {result?.studios.map((studio) => (
+                <StudioListingCard key={studio.id} studio={studio} />
+              ))}
+            </div>
+
+            {loading ? (
+              <p className="mt-8 text-center text-sm text-muted" role="status">
+                Loading more studios…
+              </p>
+            ) : null}
+
+            {result?.pagination.hasNext ? (
+              <div className="mt-10 flex justify-center">
+                <Button type="button" variant="outline" size="lg" onClick={loadMore} disabled={loading}>
+                  Load more studios
+                </Button>
+              </div>
+            ) : result && result.studios.length > 0 ? (
+              <p className="mt-10 text-center text-sm text-muted">
+                You&apos;ve reached the end of the collection.
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   type ApiErrorBody,
   type ApiResponse,
   type HealthPayload,
+  type ResponseMeta,
 } from "@/shared";
 
 /** Shape returned by the Express `GET /api/health` endpoint. */
@@ -89,7 +90,19 @@ export class ApiRequestError extends Error {
  * Non-2xx responses throw {@link ApiRequestError} with the server's error
  * code, so route components only handle the success path.
  */
-export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+export interface ApiResult<T> {
+  data: T;
+  meta: ResponseMeta;
+}
+
+/**
+ * Like {@link apiRequest} but keeps the envelope metadata (pagination,
+ * request id) instead of discarding it.
+ */
+export async function apiRequestWithMeta<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<ApiResult<T>> {
   const headers = new Headers(init.headers);
   if (init.body !== undefined && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
@@ -113,7 +126,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     });
   }
 
-  if (isApiSuccess(body)) return body.data;
+  if (isApiSuccess(body)) return { data: body.data, meta: body.meta };
 
   if (isApiFailure(body)) {
     throw new ApiRequestError(body.error.message, {
@@ -125,6 +138,11 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   // Neither shape: response is not from this API.
   throw new ApiRequestError(`Unexpected response from ${path}`, { status: response.status });
+}
+
+/** Perform a request and unwrap the `data` slot of the standard envelope. */
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return (await apiRequestWithMeta<T>(path, init)).data;
 }
 
 /** Perform a GET against the API and unwrap the standard envelope. */
