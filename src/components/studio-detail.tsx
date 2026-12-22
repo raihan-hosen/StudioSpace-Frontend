@@ -10,13 +10,15 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+import { useAuth } from "@/components/auth-provider";
+import { BookingDialog } from "@/components/booking-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/user-avatar";
-import { bookingHref } from "@/lib/booking";
 import { ApiRequestError, imageUrl } from "@/lib/api";
 import { fetchStudio, fetchStudioReviews } from "@/lib/studio-api";
 import {
@@ -144,7 +146,13 @@ function Gallery({ title, images }: { title: string; images: string[] }) {
 /* Booking summary                                                     */
 /* ------------------------------------------------------------------ */
 
-function BookingSummary({ studio }: { studio: PublicStudioDetail }) {
+function BookingSummary({
+  studio,
+  onBook,
+}: {
+  studio: PublicStudioDetail;
+  onBook: () => void;
+}) {
   return (
     <div className="rounded-lg border border-line bg-paper p-6 shadow-card">
       <p className="flex items-baseline gap-2">
@@ -163,8 +171,8 @@ function BookingSummary({ studio }: { studio: PublicStudioDetail }) {
           <dd className="font-semibold text-ink">Up to {studio.maxCapacity}</dd>
         </div>
       </dl>
-      <Button asChild size="lg" className="mt-6 w-full">
-        <Link href={bookingHref(studio.id)}>Book Workspace Now</Link>
+      <Button type="button" size="lg" className="mt-6 w-full" onClick={onBook}>
+        Book Workspace Now
       </Button>
       <p className="mt-3 text-center text-xs leading-relaxed text-muted">
         You won&apos;t be charged until the host confirms your request.
@@ -347,11 +355,20 @@ function NotFoundState() {
 /* Main                                                                */
 /* ------------------------------------------------------------------ */
 
-export function StudioDetail({ studioId }: { studioId: string }) {
+export function StudioDetail({
+  studioId,
+  autoOpenBooking = false,
+}: {
+  studioId: string;
+  autoOpenBooking?: boolean;
+}) {
+  const { status } = useAuth();
+  const router = useRouter();
   const [studio, setStudio] = useState<PublicStudioDetail | null>(null);
   const [state, setState] = useState<LoadState>("loading");
   const [error, setError] = useState<string | null>(null);
   const [retryKey, setRetryKey] = useState(0);
+  const [bookingOpen, setBookingOpen] = useState(autoOpenBooking);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -403,6 +420,15 @@ export function StudioDetail({ studioId }: { studioId: string }) {
   const images = Array.from(
     new Set([studio.imageUrl, ...studio.gallery].filter((value): value is string => Boolean(value))),
   );
+
+  function startBooking(id: string): void {
+    if (status !== "authenticated") {
+      // Preserve the studio and the booking intent through the login flow.
+      router.push(`/login?redirect=${encodeURIComponent(`/studios/${id}?book=1`)}`);
+      return;
+    }
+    setBookingOpen(true);
+  }
 
   return (
     <>
@@ -489,7 +515,7 @@ export function StudioDetail({ studioId }: { studioId: string }) {
         </div>
 
         <aside className="hidden lg:sticky lg:top-24 lg:block" aria-label="Booking summary">
-          <BookingSummary studio={studio} />
+          <BookingSummary studio={studio} onBook={() => startBooking(studio.id)} />
         </aside>
       </div>
 
@@ -505,11 +531,17 @@ export function StudioDetail({ studioId }: { studioId: string }) {
               {formatRate(studio.securityDeposit)} deposit
             </p>
           </div>
-          <Button asChild size="lg">
-            <Link href={bookingHref(studio.id)}>Book Workspace</Link>
+          <Button type="button" size="lg" onClick={() => startBooking(studio.id)}>
+            Book Workspace
           </Button>
         </div>
       </div>
+
+      <BookingDialog
+        studio={studio}
+        open={bookingOpen && status === "authenticated"}
+        onOpenChange={setBookingOpen}
+      />
     </>
   );
 }

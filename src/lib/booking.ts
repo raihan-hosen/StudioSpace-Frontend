@@ -1,10 +1,9 @@
 /**
- * Prompt 9 integration point.
+ * Booking entry point.
  *
- * The booking flow has not been built yet. When it lands, keep this function as
- * the single place the detail page links into it (or replace it with the real
- * route/handler).
+ * The booking modal lives on the studio detail page; this helper builds the
+ * deep link that opens it (`?book=1`), preserving the studio context.
  */
 export function bookingHref(studioId: string): string {
-  return `/studios/${encodeURIComponent(studioId)}/book`;
+  return `/studios/${encodeURIComponent(studioId)}?book=1`;
 }

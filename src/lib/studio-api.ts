@@ -1,13 +1,16 @@
 import type {
+  Booking,
+  CreateBookingInput,
   PaginationMeta,
   PublicReview,
   PublicStudio,
   PublicStudioDetail,
+  StudioAvailability,
   StudioCategory,
   StudioSortOption,
 } from "@/shared";
 
-import { apiGet, apiRequestWithMeta } from "./api";
+import { apiGet, apiPost, apiRequestWithMeta } from "./api";
 
 /**
  * Public studio browse endpoints. All request configuration (base URL,
@@ -72,6 +75,26 @@ export async function fetchStudio(
 export interface StudioReviewsResult {
   reviews: PublicReview[];
   pagination: PaginationMeta;
+}
+
+/**
+ * Convenience availability for one date: confirmed windows only. The POST
+ * response is authoritative because a confirmation can happen in between.
+ */
+export async function fetchStudioAvailability(
+  studioId: string,
+  date: string,
+  signal?: AbortSignal,
+): Promise<StudioAvailability> {
+  return apiGet<StudioAvailability>(
+    `/studios/${encodeURIComponent(studioId)}/availability?date=${encodeURIComponent(date)}`,
+    signal ? { signal } : undefined,
+  );
+}
+
+/** Create a Pending booking; the server computes identity and every price field. */
+export async function createBookingRequest(input: CreateBookingInput): Promise<Booking> {
+  return apiPost<Booking>("/bookings", input);
 }
 
 /** Paginated public reviews for a studio. */
