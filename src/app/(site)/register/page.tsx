@@ -1,4 +1,4 @@
-import { safeRedirectPath } from "@studiospace/shared";
+import { safeRedirectPath } from "@/shared";
 
 import { RegisterForm } from "@/components/register-form";
 

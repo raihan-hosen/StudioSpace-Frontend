@@ -5,7 +5,7 @@
  * hardcoded, so each environment (local, staging, prod) is configured with env
  * vars only. When nothing is set we fall back to the same-origin "/api" path.
  *
- * Response handling follows the shared contract in `@studiospace/shared`
+ * Response handling follows the shared contract in `@/shared`
  * (`docs/API.md`): every endpoint returns `{ data, meta }` or
  * `{ error, meta }`, and {@link apiGet} unwraps the former / throws on the
  * latter.
@@ -17,7 +17,7 @@ import {
   type ApiErrorBody,
   type ApiResponse,
   type HealthPayload,
-} from "@studiospace/shared";
+} from "@/shared";
 
 /** Shape returned by the Express `GET /api/health` endpoint. */
 export type { HealthPayload as HealthStatus };

@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fieldErrorsFromIssues, describeAuthError, googleErrorMessage, type FieldErrors } from "@/lib/auth-errors";
 import { fetchAuthProviders, googleSignInUrl } from "@/lib/auth-api";
-import { loginSchema } from "@studiospace/shared";
+import { loginSchema } from "@/shared";
 
 function AuthLoading() {
   return (

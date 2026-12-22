@@ -1,4 +1,4 @@
-import type { LoginInput, RegisterInput, User } from "@studiospace/shared";
+import type { LoginInput, RegisterInput, User } from "@/shared";
 
 import { ApiRequestError, apiGet, apiPost, apiUrl } from "./api";
 

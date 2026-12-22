@@ -37,8 +37,25 @@ export function googleErrorMessage(code: string | undefined): string | null {
   if (normalized === "google_not_configured") {
     return "Google sign-in is not configured on this server yet.";
   }
-  if (normalized === "state_mismatch" || normalized === "invalid_state" || normalized === "please_restart_the_process") {
+  if (normalized === "google_unavailable") {
+    return "Google sign-in is temporarily unavailable (the database is offline). Please try again shortly.";
+  }
+  if (
+    normalized === "state_mismatch" ||
+    normalized === "invalid_state" ||
+    normalized === "state_not_found" ||
+    normalized === "please_restart_the_process"
+  ) {
     return "Your Google sign-in session expired or was invalid. Please start again.";
+  }
+  if (normalized === "redirect_uri_mismatch") {
+    return "Google rejected this app's redirect URL. Make sure the Google OAuth client lists this server's /api/auth/callback/google URL.";
+  }
+  if (normalized === "invalid_client" || normalized === "unauthorized_client") {
+    return "Google sign-in is misconfigured (invalid client). Check the Google client ID and secret on the server.";
+  }
+  if (normalized === "no_code" || normalized === "provider_not_found") {
+    return "Google did not complete the sign-in. Please try again.";
   }
   if (normalized === "account_already_linked" || normalized === "unable_to_link_account") {
     return "That Google account could not be linked to a StudioSpace account.";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LoginInput, RegisterInput, User } from "@studiospace/shared";
+import type { LoginInput, RegisterInput, User } from "@/shared";
 import {
   createContext,
   useCallback,

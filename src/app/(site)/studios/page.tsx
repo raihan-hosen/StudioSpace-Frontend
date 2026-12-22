@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 
 import { SectionHeading } from "@/components/section-heading";
 import { StudioExplorer } from "@/components/studio-explorer";
-import { studioCategories, studios } from "@/lib/site";
+import {
+  normalizeIsoDate,
+  parseVisitorCapacity,
+  studioCategories,
+  studios,
+} from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Explore studios",
@@ -25,6 +30,8 @@ export default async function StudiosPage({
   const initialCategory = (studioCategories as readonly string[]).includes(rawCategory)
     ? (rawCategory as (typeof studioCategories)[number])
     : "all";
+  const initialCapacity = parseVisitorCapacity(firstParam(params.capacity));
+  const initialDate = normalizeIsoDate(firstParam(params.date));
 
   return (
     <>
@@ -45,6 +52,8 @@ export default async function StudiosPage({
         <StudioExplorer
           initialCategory={initialCategory === "all" ? "all" : initialCategory}
           initialQuery={initialQuery}
+          initialCapacity={initialCapacity}
+          initialDate={initialDate}
         />
       </section>
     </>

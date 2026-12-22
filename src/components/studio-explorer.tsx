@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
+import { CalendarDays, RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
 import { StudioCard } from "@/components/studio-card";
@@ -14,10 +14,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  formatPreferredDate,
   isStudioCategory,
+  parseVisitorCapacity,
   studioCategories,
   studioCities,
   studios,
+  visitorCapacityOptions,
   type Studio,
   type StudioCategory,
 } from "@/lib/site";
@@ -27,6 +30,7 @@ type CityFilter = string; // "all" or "City, ST"
 type SortOption = "featured" | "price-asc" | "price-desc" | "size-desc";
 
 const ALL = "all";
+const ANY_CAPACITY = 0;
 
 const sortOptions: { value: SortOption; label: string }[] = [
   { value: "featured", label: "Curator's pick" },
@@ -40,6 +44,10 @@ interface StudioExplorerProps {
   initialCategory?: CategoryFilter;
   /** Seeded from `?q=` on the server. */
   initialQuery?: string;
+  /** Validated from `?capacity=` on the server (0 means any capacity). */
+  initialCapacity?: number;
+  /** Validated `YYYY-MM-DD` planning date from `?date=` on the server. */
+  initialDate?: string;
 }
 
 function matchesQuery(studio: Studio, query: string): boolean {
@@ -81,44 +89,64 @@ function sortStudios(list: Studio[], sort: SortOption): Studio[] {
 
 /**
  * Client-side filter over the seeded studio list: free-text search plus
- * discipline, city and sort controls. State lives in the URL seed
- * (`?category=`/`?q=`) only on first render; the controls then respond
- * instantly without a round trip. The result count is announced politely.
+ * discipline, city, visitor capacity and sort controls. State lives in the URL
+ * seed (`?category=`, `?q=`, `?capacity=`, `?date=`) only on first render; the
+ * controls then respond instantly without a round trip. The result count is
+ * announced politely.
+ *
+ * `date` is planning context only: it is displayed with a clear note and never
+ * filters by, or claims, live availability.
  */
-export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: StudioExplorerProps) {
+export function StudioExplorer({
+  initialCategory = ALL,
+  initialQuery = "",
+  initialCapacity = ANY_CAPACITY,
+  initialDate = "",
+}: StudioExplorerProps) {
   const id = useId();
   const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<CategoryFilter>(
     isStudioCategory(initialCategory) ? initialCategory : ALL,
   );
   const [city, setCity] = useState<CityFilter>(ALL);
+  const [capacity, setCapacity] = useState(parseVisitorCapacity(initialCapacity));
   const [sort, setSort] = useState<SortOption>("featured");
+  const [date, setDate] = useState(initialDate);
 
   const results = useMemo(() => {
     const filtered = studios.filter(
       (studio) =>
         (category === ALL || studio.category === category) &&
         (city === ALL || `${studio.city}, ${studio.region}` === city) &&
+        studio.capacity >= capacity &&
         matchesQuery(studio, query),
     );
     return sortStudios(filtered, sort);
-  }, [category, city, query, sort]);
+  }, [capacity, category, city, query, sort]);
 
-  const hasActiveFilters = query.trim() !== "" || category !== ALL || city !== ALL || sort !== "featured";
+  const hasActiveFilters =
+    query.trim() !== "" ||
+    category !== ALL ||
+    city !== ALL ||
+    capacity !== ANY_CAPACITY ||
+    sort !== "featured" ||
+    date !== "";
 
   function resetFilters(): void {
     setQuery("");
     setCategory(ALL);
     setCity(ALL);
+    setCapacity(ANY_CAPACITY);
     setSort("featured");
+    setDate("");
   }
 
   return (
     <div>
       {/* Filter bar */}
       <div className="rounded-lg border border-line bg-paper p-4 shadow-card sm:p-5">
-        <div className="grid gap-4 md:grid-cols-12 md:items-end">
-          <div className="md:col-span-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12 lg:items-end">
+          <div className="sm:col-span-2 lg:col-span-3">
             <label htmlFor={`${id}-search`} className="eyebrow text-muted">
               Search
             </label>
@@ -139,7 +167,7 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
             </div>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="lg:col-span-3">
             <span id={`${id}-category-label`} className="eyebrow text-muted">
               Discipline
             </span>
@@ -161,7 +189,7 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
             </Select>
           </div>
 
-          <div className="md:col-span-3">
+          <div className="lg:col-span-2">
             <span id={`${id}-city-label`} className="eyebrow text-muted">
               City
             </span>
@@ -180,7 +208,28 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
             </Select>
           </div>
 
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
+            <span id={`${id}-capacity-label`} className="eyebrow text-muted">
+              Visitors
+            </span>
+            <Select
+              value={String(capacity)}
+              onValueChange={(value) => setCapacity(parseVisitorCapacity(value))}
+            >
+              <SelectTrigger aria-labelledby={`${id}-capacity-label`} className="mt-2.5">
+                <SelectValue placeholder="Any capacity" />
+              </SelectTrigger>
+              <SelectContent>
+                {visitorCapacityOptions.map((option) => (
+                  <SelectItem key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="lg:col-span-2">
             <span id={`${id}-sort-label`} className="eyebrow text-muted">
               Sort
             </span>
@@ -218,6 +267,12 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
               near <span className="font-semibold text-ink">{city}</span>
             </>
           ) : null}
+          {capacity !== ANY_CAPACITY ? (
+            <>
+              {" "}
+              for <span className="font-semibold text-ink">{capacity}+ visitors</span>
+            </>
+          ) : null}
         </p>
         {hasActiveFilters ? (
           <Button type="button" variant="ghost" size="sm" onClick={resetFilters} className="-mr-2">
@@ -226,6 +281,17 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
           </Button>
         ) : null}
       </div>
+
+      {date ? (
+        <p className="mt-4 flex items-start gap-2.5 rounded-md border border-line bg-paper px-4 py-3 text-sm leading-relaxed text-muted">
+          <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>
+            Preferred date: <span className="font-semibold text-ink">{formatPreferredDate(date)}</span>.
+            This is for planning only — availability isn&apos;t live yet, so no date is held or
+            confirmed online.
+          </span>
+        </p>
+      ) : null}
 
       {/* Results */}
       {results.length > 0 ? (
@@ -246,8 +312,8 @@ export function StudioExplorer({ initialCategory = ALL, initialQuery = "" }: Stu
             Nothing in the collection matches — yet.
           </h2>
           <p className="mt-3 max-w-md text-[0.9375rem] leading-relaxed text-muted">
-            Try a broader city, a different discipline, or clear the search text. New spaces are
-            added every week.
+            Try a broader city, a smaller visitor count or a different discipline, or clear the
+            search text to see the full demo collection again.
           </p>
           <Button type="button" variant="outline" className="mt-7" onClick={resetFilters}>
             <RotateCcw aria-hidden="true" />

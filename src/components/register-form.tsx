@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ApiRequestError } from "@/lib/api";
 import { fetchAuthProviders, googleSignInUrl } from "@/lib/auth-api";
 import { describeAuthError, fieldErrorsFromIssues, googleErrorMessage, type FieldErrors } from "@/lib/auth-errors";
-import { registerSchema } from "@studiospace/shared";
+import { registerSchema } from "@/shared";
 
 function AuthLoading() {
   return (

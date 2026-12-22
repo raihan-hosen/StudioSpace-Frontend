@@ -182,6 +182,45 @@ export const featuredStudios = studios;
 
 export const studioCities = Array.from(new Set(studios.map((studio) => `${studio.city}, ${studio.region}`))).sort();
 
+/**
+ * Minimum-capacity choices shared by the homepage quick-discovery strip and
+ * the Explore filters. `0` means no visitor filter. These only narrow the
+ * seeded listing data — they do not check live availability.
+ */
+export const visitorCapacityOptions = [
+  { value: 0, label: "Any capacity" },
+  { value: 6, label: "6+ visitors" },
+  { value: 10, label: "10+ visitors" },
+  { value: 20, label: "20+ visitors" },
+  { value: 30, label: "30+ visitors" },
+] as const;
+
+/** Coerce a query-string value to a supported visitor capacity, or `0` for any. */
+export function parseVisitorCapacity(value: string | number | undefined | null): number {
+  const parsed = typeof value === "number" ? value : Number.parseInt(value ?? "", 10);
+  return visitorCapacityOptions.some((option) => option.value === parsed) ? parsed : 0;
+}
+
+/** Keep only a real calendar date in `YYYY-MM-DD` form; otherwise return `""`. */
+export function normalizeIsoDate(value: string | undefined | null): string {
+  const trimmed = (value ?? "").trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return "";
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === trimmed ? trimmed : "";
+}
+
+/** Format a validated `YYYY-MM-DD` date for display, e.g. `March 14, 2027`. */
+export function formatPreferredDate(isoDate: string): string {
+  const normalized = normalizeIsoDate(isoDate);
+  if (!normalized) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${normalized}T00:00:00Z`));
+}
+
 /** Format an hourly rate for display, e.g. `$85`. */
 export function formatRate(price: number): string {
   return `$${price}`;
